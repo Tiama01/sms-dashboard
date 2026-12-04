@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#12163a">
-<title>Flux · mes opérations</title>
+<meta name="theme-color" content="#0f1424">
+<title>Flux · mes comptes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -15,301 +15,237 @@
 } }
 </script>
 <style>
+  /* Deux métaux, rien d'autre : l'or pour ce qui entre, l'argent pour ce qui sort. */
   :root {
-    --ink: #12163a;          /* fond indigo */
-    --ink-2: #1a2050;        /* panneaux */
-    --ink-3: #252c66;        /* survol, bordures fortes */
-    --line: rgba(160, 170, 255, .14);
-    --text: #eef0ff;
-    --soft: #a4aad6;
-    --in: #3fd6a0;           /* entrées : jade */
-    --out: #ff7a85;          /* sorties : corail */
-    --fee: #f6b94a;          /* frais : laiton */
-    --focus: #9db0ff;
-    --r-lg: 22px; --r-md: 14px; --r-sm: 9px;
+    --bg: #0f1424;
+    --panel: #161c30;
+    --line: rgba(255, 255, 255, .08);
+    --text: #f2f3f7;
+    --muted: #8e94a9;
+    --gold: #d8b15e;
+    --silver: #b3bac8;
+    --r: 18px;
   }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
-  body {
-    margin: 0; min-height: 100vh; color: var(--text);
-    font: 500 15px/1.5 "Manrope", system-ui, sans-serif; font-feature-settings: "tnum" 1;
-    background:
-      radial-gradient(1200px 600px at 85% -10%, rgba(80, 96, 255, .28), transparent 60%),
-      radial-gradient(900px 500px at -10% 30%, rgba(63, 214, 160, .10), transparent 60%),
-      var(--ink);
-  }
-  h1, h2, .display { font-family: "Syne", "Manrope", sans-serif; letter-spacing: -.01em; }
-  button, input, select { font: inherit; color: inherit; }
-  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 500 15px/1.5 "Manrope", system-ui, -apple-system, sans-serif; font-feature-settings: "tnum" 1; }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   .hidden { display: none !important; }
-  .soft { color: var(--soft); }
-  .in { color: var(--in); } .out { color: var(--out); } .fee { color: var(--fee); }
+  .muted { color: var(--muted); }
+  .gold { color: var(--gold); }
+  .big { font-weight: 800; letter-spacing: -.02em; line-height: 1; }
 
-  /* ---------- barre du haut ---------- */
-  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px;
-         max-width: 1240px; margin: 0 auto; padding: 18px 24px; }
-  .brand { display: flex; align-items: center; gap: 10px; font-family: "Syne", "Manrope", sans-serif; font-weight: 800; font-size: 22px; }
-  .brand svg { width: 30px; height: 30px; }
-  .live { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--soft);
-          font-family: "Manrope", system-ui, sans-serif; font-weight: 600; }
-  .live i { width: 8px; height: 8px; border-radius: 50%; background: var(--in);
-            box-shadow: 0 0 0 0 rgba(63, 214, 160, .6); animation: pulse 2.4s infinite; }
-  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(63,214,160,.55); } 70% { box-shadow: 0 0 0 10px rgba(63,214,160,0); } 100% { box-shadow: 0 0 0 0 rgba(63,214,160,0); } }
-  .user { display: flex; align-items: center; gap: 12px; font-size: 14px; }
-  .btn { border: 1px solid var(--line); background: rgba(255,255,255,.04); border-radius: 999px;
-         padding: 8px 16px; cursor: pointer; transition: background .2s; }
-  .btn:hover { background: rgba(255,255,255,.09); }
-  .btn.primary { background: var(--text); color: var(--ink); border-color: var(--text); font-weight: 700; padding: 12px 22px; }
+  .wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 16px; }
 
-  main { max-width: 1240px; margin: 0 auto; padding: 0 24px 60px; }
+  /* barre du haut */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 19px; }
+  .brand i { width: 10px; height: 10px; border-radius: 50%; background: var(--gold); }
+  .live { font-size: 12.5px; color: var(--muted); font-weight: 600; margin-left: 4px; }
+  .live::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--gold);
+                  margin-right: 6px; vertical-align: 1px; animation: blink 2s infinite; }
+  @keyframes blink { 50% { opacity: .3; } }
+  .btn { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 8px 14px; cursor: pointer; font-size: 14px; }
+  .btn:hover { background: rgba(255,255,255,.05); }
+  .btn.main { background: var(--gold); border-color: var(--gold); color: #1a1406; font-weight: 700; padding: 12px 22px; font-size: 15px; }
+  #userEmail { display: none; font-size: 14px; }
 
-  /* ---------- héros : solde + scène 3D ---------- */
-  .hero { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 20px; align-items: stretch; }
-  .summary { display: flex; flex-direction: column; justify-content: space-between; gap: 22px; padding: 26px;
-             border-radius: var(--r-lg); background: linear-gradient(160deg, var(--ink-2), rgba(26,32,80,.55));
-             border: 1px solid var(--line); }
-  .net-label { font-size: 14px; color: var(--soft); }
-  .net { font-family: "Syne", "Manrope", sans-serif; font-weight: 800; font-size: clamp(40px, 5vw, 58px); line-height: 1; margin: 6px 0 4px; }
-  .net small { font-size: .38em; font-weight: 700; color: var(--soft); margin-left: 6px; }
-  .flows { display: grid; gap: 14px; }
-  .flow { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 4px 12px; }
-  .flow .label { font-size: 14px; color: var(--soft); display: flex; align-items: center; gap: 8px; }
-  .flow .label i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
-  .flow .amount { font-family: "Syne", "Manrope", sans-serif; font-weight: 700; font-size: 22px; }
-  .flow .bar { grid-column: 1 / -1; height: 6px; border-radius: 6px; background: rgba(255,255,255,.06); overflow: hidden; }
-  .flow .bar span { display: block; height: 100%; border-radius: 6px; width: 0; transition: width 1s cubic-bezier(.2,.8,.2,1); }
-  .wallets { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
-  .wallets li { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 12px 14px; border-radius: var(--r-md);
-                background: rgba(255,255,255,.05); border: 1px solid var(--line); }
-  .wallets .w-name { font-weight: 700; }
-  .wallets .w-val { font-family: "Syne", "Manrope", sans-serif; font-weight: 700; font-size: 19px; text-align: right; }
-  .wallets .w-when { grid-column: 1 / -1; font-size: 12.5px; color: var(--soft); }
-  .wallets li.flash { animation: fresh 2.4s ease-out; }
-  .period-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; color: var(--soft);
-                 padding-top: 16px; border-top: 1px solid var(--line); }
-  .period-head b { font-family: "Syne", "Manrope", sans-serif; font-size: 18px; }
-  .meta { display: flex; gap: 18px; font-size: 13px; color: var(--soft); flex-wrap: wrap; }
-  .meta b { color: var(--text); font-weight: 700; }
+  /* héros : scène + soldes */
+  .hero { display: grid; gap: 14px; }
+  .stage { position: relative; height: 300px; border-radius: var(--r); overflow: hidden; background: var(--panel); border: 1px solid var(--line); }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
+  .stage .count { position: absolute; left: 16px; top: 14px; z-index: 3; font-size: 13px; color: var(--muted); pointer-events: none; }
+  .stage .count b { display: block; color: var(--text); font-size: 15px; }
+  .pile-label { font-size: 12px; color: var(--text); text-align: center; white-space: nowrap; pointer-events: none;
+                padding: 4px 8px; border-radius: 8px; background: rgba(15,20,36,.75); }
+  .pile-label b { display: block; font-size: 13px; }
+  .nogl { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); }
 
-  .stage { position: relative; min-height: 440px; border-radius: var(--r-lg); overflow: hidden;
-           border: 1px solid var(--line);
-           background: radial-gradient(120% 90% at 50% 0%, #283080 0%, #161b46 55%, #10133a 100%); }
-  .stage canvas { display: block; width: 100%; height: 100%; position: absolute; inset: 0; touch-action: none; }
-  .stage .legend { z-index: 3; position: absolute; left: 14px; top: 12px; display: flex; gap: 14px; font-size: 13px;
-                   color: var(--text); padding: 6px 12px; border-radius: 999px; background: rgba(14,17,48,.7); backdrop-filter: blur(6px); pointer-events: none; flex-wrap: wrap; }
-  .stage .legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; vertical-align: -1px; }
-  .stage .hint { position: absolute; right: 18px; bottom: 14px; font-size: 12.5px; color: var(--soft); pointer-events: none; }
-  .stage .scale { z-index: 3; padding: 4px 10px; border-radius: 999px; background: rgba(14,17,48,.6); color: var(--text) !important; position: absolute; left: 18px; bottom: 14px; font-size: 12.5px; color: var(--soft); pointer-events: none; }
-  .tip { position: absolute; pointer-events: none; z-index: 10; min-width: 180px; padding: 12px 14px; border-radius: var(--r-md);
-         background: rgba(14, 17, 48, .92); border: 1px solid var(--line); backdrop-filter: blur(8px);
-         font-size: 13.5px; transform: translate(-50%, calc(-100% - 14px)); transition: opacity .12s; }
-  .tip h3 { margin: 0 0 6px; font: 700 14px "Syne", "Manrope", sans-serif; }
-  .tip div { display: flex; justify-content: space-between; gap: 16px; }
-  .daylabel { font-size: 11px; color: var(--soft); white-space: nowrap; pointer-events: none; }
-  .nogl { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 30px; color: var(--soft); }
+  .balances { padding: 20px; border-radius: var(--r); background: var(--panel); border: 1px solid var(--line); }
+  .balances .label { font-size: 14px; color: var(--muted); }
+  .balances .total { font-size: clamp(38px, 11vw, 56px); margin: 6px 0 16px; }
+  .balances .total small { font-size: .4em; color: var(--muted); font-weight: 700; margin-left: 4px; }
+  .wallets { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; background: var(--line); border-radius: 12px; overflow: hidden; }
+  .wallets li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 14px; background: var(--panel); }
+  .wallets .n { font-weight: 700; }
+  .wallets .w { font-size: 12.5px; color: var(--muted); display: block; font-weight: 500; }
+  .wallets .v { font-weight: 800; font-size: 17px; white-space: nowrap; }
+  .wallets li.flash { animation: flash 2.2s ease-out; }
+  @keyframes flash { from { background: rgba(216,177,94,.22); } to { background: var(--panel); } }
 
-  /* ---------- filtres ---------- */
-  .filters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 26px 0 18px; }
-  .chips { display: flex; gap: 6px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.04); border: 1px solid var(--line); }
-  .chip { border: 0; background: transparent; padding: 7px 14px; border-radius: 999px; cursor: pointer; color: var(--soft); font-weight: 600; font-size: 14px; }
-  .chip[aria-pressed="true"] { background: var(--text); color: var(--ink); }
-  .search { flex: 1; min-width: 220px; display: flex; align-items: center; gap: 8px; padding: 0 14px;
-            border-radius: 999px; background: rgba(255,255,255,.04); border: 1px solid var(--line); }
-  .search input { flex: 1; border: 0; background: transparent; padding: 10px 0; outline: none; }
-  .search input::placeholder { color: var(--soft); }
-  .dayfilter { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; padding: 6px 8px 6px 14px;
-               border-radius: 999px; background: rgba(157, 176, 255, .14); border: 1px solid rgba(157,176,255,.35); }
-  .dayfilter button { border: 0; background: rgba(255,255,255,.1); border-radius: 50%; width: 22px; height: 22px; cursor: pointer; line-height: 1; }
+  /* résumé de période */
+  .period { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin-top: 14px; background: var(--line);
+            border-radius: var(--r); overflow: hidden; border: 1px solid var(--line); }
+  .period div { background: var(--panel); padding: 14px; min-width: 0; }
+  .period span { display: block; font-size: 12.5px; color: var(--muted); }
+  .period b { display: block; font-size: clamp(16px, 4.6vw, 22px); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  /* ---------- colonnes ---------- */
-  .cols { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; align-items: start; }
-  .panel { border-radius: var(--r-lg); background: rgba(26, 32, 80, .55); border: 1px solid var(--line); }
-  .panel > h2 { font-size: 18px; margin: 0; padding: 20px 22px 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-  .panel > h2 span { font: 500 13px "Manrope", system-ui, sans-serif; color: var(--soft); }
+  /* filtres */
+  .filters { display: grid; gap: 10px; margin: 18px 0 14px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .seg::-webkit-scrollbar { display: none; }
+  .chip { flex: none; border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 7px 13px;
+          cursor: pointer; color: var(--muted); font-weight: 600; font-size: 14px; }
+  .chip[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .search { display: flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); min-width: 0; }
+  .search input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 10px 0; outline: none; }
+  .search input::placeholder { color: var(--muted); }
+  .dayfilter { justify-self: start; display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px;
+               padding: 5px 6px 5px 12px; border-radius: 999px; border: 1px solid var(--gold); color: var(--gold); }
+  .dayfilter button { border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 18px; line-height: 1; padding: 0 4px; }
 
-  .tx { list-style: none; margin: 0; padding: 0 10px 10px; }
-  .tx li { border-radius: var(--r-md); }
-  .tx li + li { margin-top: 2px; }
-  .tx .row { width: 100%; display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center;
-             padding: 12px; border: 0; background: transparent; border-radius: var(--r-md); text-align: left; cursor: pointer; }
-  .tx .row:hover { background: rgba(255,255,255,.04); }
-  .tx .ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-family: "Syne", "Manrope", sans-serif; }
-  .tx .ico.in { background: rgba(63,214,160,.14); } .tx .ico.out { background: rgba(255,122,133,.14); }
-  .tx .ico.warn { background: rgba(246,185,74,.14); color: var(--fee); }
-  .tx .who { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tx .sub { font-size: 13px; color: var(--soft); }
-  .tx .amt { text-align: right; font-family: "Syne", "Manrope", sans-serif; font-weight: 700; font-size: 17px; white-space: nowrap; }
-  .tx .amt small { display: block; font: 500 12px "Manrope", system-ui, sans-serif; color: var(--soft); }
-  .tx .raw { margin: 0 12px 12px 64px; padding: 12px 14px; border-radius: var(--r-sm); background: rgba(0,0,0,.18);
-             font-size: 13px; color: var(--soft); line-height: 1.55; }
-  .tx .raw dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; margin: 10px 0 0; color: var(--text); }
-  .tx .raw dt { color: var(--soft); }
-  .tx .raw dd { margin: 0; }
-  .tx li.fresh { animation: fresh 2.4s ease-out; }
-  @keyframes fresh { 0% { background: rgba(157,176,255,.25); } 100% { background: transparent; } }
-  .empty { padding: 26px 22px 30px; color: var(--soft); }
-  .more { display: block; margin: 0 auto 16px; }
+  /* panneaux */
+  .grid { display: grid; gap: 14px; }
+  .panel { border-radius: var(--r); background: var(--panel); border: 1px solid var(--line); min-width: 0; }
+  .panel h2 { margin: 0; padding: 16px 16px 8px; font-size: 16px; font-weight: 800; display: flex; justify-content: space-between; gap: 8px; }
+  .panel h2 span { font-size: 13px; font-weight: 500; color: var(--muted); }
 
-  .people { list-style: none; margin: 0; padding: 0 22px 18px; display: grid; gap: 14px; }
-  .people li { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; }
-  .people .name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .people .nums { font-size: 13px; text-align: right; white-space: nowrap; }
-  .people .track { grid-column: 1 / -1; display: flex; height: 8px; border-radius: 8px; overflow: hidden; background: rgba(255,255,255,.05); }
-  .people .track span:first-child { background: var(--in); } .people .track span:last-child { background: var(--out); }
-  .people .sub { font-size: 12.5px; color: var(--soft); }
-  .side { display: grid; gap: 20px; }
-  .balances { list-style: none; margin: 0; padding: 0 22px 18px; display: grid; gap: 12px; }
-  .balances li { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
-  .balances .v { font-family: "Syne", "Manrope", sans-serif; font-weight: 700; font-size: 18px; }
+  .chart { padding: 4px 8px 12px; }
+  .chart svg { display: block; width: 100%; height: 150px; }
+  .chart rect { cursor: pointer; }
+  .chart .axis { stroke: var(--line); }
+  .chart text { fill: var(--muted); font-size: 10px; }
+  .chart-tip { padding: 0 16px 12px; font-size: 13px; color: var(--muted); min-height: 20px; }
 
-  /* ---------- connexion / refus ---------- */
-  .gate { min-height: 72vh; display: grid; place-items: center; text-align: center; padding: 20px; }
-  .gate .card { max-width: 440px; padding: 40px 30px; border-radius: 28px; background: rgba(26,32,80,.6); border: 1px solid var(--line); }
-  .gate h1 { font-size: 34px; margin: 18px 0 8px; }
-  .gate p { color: var(--soft); margin: 0 0 24px; }
-  .gate code { display: inline-block; background: rgba(0,0,0,.25); padding: 6px 10px; border-radius: 8px; color: var(--text); word-break: break-all; }
+  .tx { list-style: none; margin: 0; padding: 0 6px 6px; }
+  .tx .row { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 11px 10px; border: 0;
+             background: transparent; text-align: left; cursor: pointer; border-radius: 12px; }
+  .tx .row:hover { background: rgba(255,255,255,.03); }
+  .tx li + li .row { border-top: 1px solid var(--line); border-radius: 0; }
+  .tx .who { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .tx .sub { grid-column: 1; font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .tx .amt { grid-row: 1 / span 2; grid-column: 2; align-self: center; text-align: right; font-weight: 800; white-space: nowrap; }
+  .tx .amt small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .tx .check { font-size: 11.5px; color: var(--gold); border: 1px solid var(--gold); border-radius: 6px; padding: 0 5px; margin-left: 6px; font-weight: 600; }
+  .tx .raw { margin: 0 10px 12px; padding: 12px; border-radius: 10px; background: rgba(0,0,0,.2); font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+  .tx .raw dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 10px 0 0; color: var(--text); }
+  .tx .raw dt { color: var(--muted); } .tx .raw dd { margin: 0; }
+  .tx li.fresh .row { animation: flash 2.2s ease-out; }
+  .empty { padding: 20px 16px; color: var(--muted); }
+  .more { display: block; margin: 4px auto 16px; }
 
-  /* ---------- notification ---------- */
-  .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 140%); z-index: 20;
-           display: flex; gap: 12px; align-items: center; padding: 14px 18px; border-radius: 16px;
-           background: rgba(20, 24, 64, .96); border: 1px solid var(--line); box-shadow: 0 20px 50px rgba(0,0,0,.35);
-           transition: transform .45s cubic-bezier(.2,.9,.2,1); max-width: calc(100vw - 32px); }
-  .toast.show { transform: translate(-50%, 0); }
-  .toast b { font-family: "Syne", "Manrope", sans-serif; }
+  .people { list-style: none; margin: 0; padding: 0 16px 16px; display: grid; gap: 14px; }
+  .people li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; min-width: 0; }
+  .people .n { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .people .s { font-size: 12.5px; color: var(--muted); }
+  .people .v { text-align: right; font-size: 13px; white-space: nowrap; }
+  .people .track { grid-column: 1 / -1; display: flex; height: 4px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,.05); margin-top: 4px; }
+  .people .track span:first-child { background: var(--gold); } .people .track span:last-child { background: var(--silver); }
 
-  @media (max-width: 900px) {
-    .hero, .cols { grid-template-columns: 1fr; }
-    .stage { min-height: 360px; }
-    .top, main { padding-left: 16px; padding-right: 16px; }
-    #userEmail, .stage .hint { display: none; }
+  /* écrans de connexion */
+  .gate { min-height: 80vh; display: grid; place-items: center; text-align: center; padding: 20px 0; }
+  .gate .card { width: 100%; max-width: 420px; padding: 32px 24px; border-radius: 24px; background: var(--panel); border: 1px solid var(--line); }
+  .gate h1 { font-size: 28px; margin: 0 0 8px; font-weight: 800; }
+  .gate p { color: var(--muted); margin: 0 0 22px; }
+  .gate code { display: inline-block; background: rgba(0,0,0,.25); padding: 6px 10px; border-radius: 8px; word-break: break-all; }
+
+  .toast { position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 20; margin: 0 auto; max-width: 460px;
+           padding: 14px 16px; border-radius: 14px; background: #1d2440; border: 1px solid var(--line); box-shadow: 0 14px 40px rgba(0,0,0,.4);
+           transform: translateY(160%); transition: transform .4s cubic-bezier(.2,.9,.2,1); }
+  .toast:not(.show) { visibility: hidden; transition: transform .4s, visibility 0s .4s; }
+  .toast.show { transform: none; }
+
+  /* écrans plus larges */
+  @media (min-width: 720px) {
+    .wrap { padding: 0 24px; }
+    #userEmail { display: inline; }
+    .stage { height: 380px; }
+    .filters { grid-template-columns: auto auto 1fr; align-items: center; }
+    .grid { grid-template-columns: 1fr 1fr; }
+    .grid .panel.wide { grid-column: 1 / -1; }
   }
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation: none !important; transition: none !important; }
+  @media (min-width: 1000px) {
+    .hero { grid-template-columns: 1.55fr 1fr; align-items: stretch; }
+    .stage { height: auto; min-height: 430px; }
+    .grid { grid-template-columns: 1.5fr 1fr; }
+    .grid .panel.wide { grid-column: auto; }
   }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><i></i>Flux<span id="live" class="live hidden">en direct</span></div>
+    <div id="userBox" class="hidden"><span id="userEmail" class="muted"></span> <button id="logoutBtn" class="btn">Déconnexion</button></div>
+  </header>
 
-<header class="top">
-  <div class="brand">
-    <svg viewBox="0 0 32 32" aria-hidden="true">
-      <ellipse cx="16" cy="22" rx="11" ry="4.2" fill="#ff7a85"/>
-      <rect x="5" y="16" width="22" height="6" fill="#ff7a85"/>
-      <ellipse cx="16" cy="16" rx="11" ry="4.2" fill="#ffa3ab"/>
-      <ellipse cx="16" cy="12" rx="11" ry="4.2" fill="#3fd6a0"/>
-      <rect x="5" y="6" width="22" height="6" fill="#3fd6a0"/>
-      <ellipse cx="16" cy="6" rx="11" ry="4.2" fill="#8ef0c9"/>
-    </svg>
-    Flux
-    <span id="live" class="live hidden"><i></i>en direct</span>
-  </div>
-  <div id="userBox" class="user hidden">
-    <span id="userEmail" class="soft"></span>
-    <button id="logoutBtn" class="btn">Se déconnecter</button>
-  </div>
-</header>
-
-<main>
   <section id="loginView" class="gate hidden">
     <div class="card">
-      <svg viewBox="0 0 32 32" width="56" height="56" aria-hidden="true">
-        <ellipse cx="16" cy="22" rx="11" ry="4.2" fill="#ff7a85"/><rect x="5" y="16" width="22" height="6" fill="#ff7a85"/>
-        <ellipse cx="16" cy="16" rx="11" ry="4.2" fill="#ffa3ab"/><ellipse cx="16" cy="12" rx="11" ry="4.2" fill="#3fd6a0"/>
-        <rect x="5" y="6" width="22" height="6" fill="#3fd6a0"/><ellipse cx="16" cy="6" rx="11" ry="4.2" fill="#8ef0c9"/>
-      </svg>
-      <h1>Ton argent, en piles</h1>
-      <p>Chaque SMS Orange Money ou Ecobank devient une pièce : ce qui entre, ce qui sort, en direct.</p>
-      <button id="loginBtn" class="btn primary">Se connecter avec Google</button>
+      <h1>Tes comptes, en direct</h1>
+      <p>Les SMS de ton iPhone deviennent des soldes et des opérations, mis à jour à chaque nouveau message.</p>
+      <button id="loginBtn" class="btn main">Se connecter avec Google</button>
     </div>
   </section>
 
   <section id="deniedView" class="gate hidden">
     <div class="card">
       <h1>Accès refusé</h1>
-      <p>Les règles Firebase ne reconnaissent pas ce compte. Ajoute cet identifiant dans la règle de lecture, publie, puis recharge la page.</p>
+      <p>Ce compte n'est pas autorisé dans les règles Firebase. Ajoute cet identifiant à la règle de lecture, publie, puis recharge.</p>
       <code id="uidValue"></code>
     </div>
   </section>
 
-  <div id="appView" class="hidden">
+  <main id="appView" class="hidden">
     <section class="hero">
-      <div class="summary">
-        <div>
-          <div class="net-label">Mes soldes maintenant</div>
-          <div class="net display" id="balTotal">—</div>
-          <ul class="wallets" id="wallets"></ul>
-        </div>
-        <div class="flows">
-          <div class="period-head"><span id="netLabel">30 derniers jours</span><b id="net">0 F</b></div>
-          <div class="flow">
-            <span class="label"><i style="background:var(--in)"></i>Entrées</span>
-            <span class="amount in" id="sumIn">0 F</span>
-            <div class="bar"><span id="barIn" style="background:var(--in)"></span></div>
-          </div>
-          <div class="flow">
-            <span class="label"><i style="background:var(--out)"></i>Dépenses</span>
-            <span class="amount out" id="sumOut">0 F</span>
-            <div class="bar"><span id="barOut" style="background:var(--out)"></span></div>
-          </div>
-          <div class="flow">
-            <span class="label"><i style="background:var(--fee)"></i>Frais et taxes</span>
-            <span class="amount fee" id="sumFees">0 F</span>
-            <div class="bar"><span id="barFees" style="background:var(--fee)"></span></div>
-          </div>
-          <div class="meta"><span><b id="count">0</b> opérations</span><span><b id="toCheck">0</b> à vérifier</span><span id="dupInfo"></span></div>
-        </div>
+      <div class="stage" id="stage" role="img" aria-label="Deux personnes à leur bureau suivent tes soldes et tes dernières opérations sur leurs écrans">
+        <div class="count"><b id="countText">Mise à jour…</b>Touche un écran pour voir le détail</div>
       </div>
-
-      <div class="stage" id="stage" aria-label="Piles de pièces : entrées et dépenses par jour">
-        <div class="legend"><span><i style="background:var(--in)"></i>Entrées</span><span><i style="background:var(--out)"></i>Dépenses</span></div>
-        <div class="scale" id="scaleInfo"></div>
-        <div class="hint">Glisse pour tourner · pince pour zoomer · touche une pile</div>
-        <div class="tip hidden" id="tip"></div>
+      <div class="balances" id="balances">
+        <div class="label">Mes soldes maintenant</div>
+        <div class="total big" id="balTotal">—</div>
+        <ul class="wallets" id="wallets"></ul>
       </div>
     </section>
 
+    <section class="period" aria-label="Résumé de la période">
+      <div><span>Entrées</span><b class="gold" id="sumIn">0 F</b></div>
+      <div><span>Sorties</span><b id="sumOut">0 F</b></div>
+      <div><span>Frais et taxes</span><b class="muted" id="sumFees">0 F</b></div>
+    </section>
+
     <div class="filters">
-      <div class="chips" role="group" aria-label="Période">
+      <div class="seg" role="group" aria-label="Période">
         <button class="chip" data-period="7" aria-pressed="false">7 jours</button>
         <button class="chip" data-period="30" aria-pressed="true">30 jours</button>
         <button class="chip" data-period="month" aria-pressed="false">Ce mois</button>
         <button class="chip" data-period="all" aria-pressed="false">Tout</button>
       </div>
-      <div class="chips" role="group" aria-label="Type">
+      <div class="seg" role="group" aria-label="Type">
         <button class="chip" data-cat="all" aria-pressed="true">Tout</button>
         <button class="chip" data-cat="ENTREE" aria-pressed="false">Entrées</button>
-        <button class="chip" data-cat="DEPENSE" aria-pressed="false">Dépenses</button>
+        <button class="chip" data-cat="DEPENSE" aria-pressed="false">Sorties</button>
         <button class="chip" data-cat="A_VERIFIER" aria-pressed="false">À vérifier</button>
       </div>
-      <label class="search">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="search" type="search" placeholder="Nom, numéro, montant, référence">
-      </label>
+      <label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search" type="search" placeholder="Nom, numéro, montant…" aria-label="Rechercher"></label>
       <span id="dayFilter" class="dayfilter hidden"><span id="dayFilterText"></span><button id="dayClear" aria-label="Retirer le filtre du jour">×</button></span>
     </div>
 
-    <div class="cols">
+    <div class="grid">
+      <section class="panel wide">
+        <h2>Jour par jour <span id="chartInfo"></span></h2>
+        <div class="chart" id="chart"></div>
+        <div class="chart-tip" id="chartTip">Touche une barre pour voir les opérations du jour.</div>
+      </section>
       <section class="panel">
+        <h2>Avec qui <span>reçu · envoyé</span></h2>
+        <ul class="people" id="people"></ul>
+      </section>
+      <section class="panel wide">
         <h2>Opérations <span id="listInfo"></span></h2>
         <ul class="tx" id="txList"></ul>
         <button class="btn more hidden" id="moreBtn">Afficher plus</button>
       </section>
-      <div class="side">
-        <section class="panel">
-          <h2>Avec qui <span>reçu / envoyé</span></h2>
-          <ul class="people" id="people"></ul>
-        </section>
-      </div>
     </div>
-  </div>
-</main>
-
+    <p class="muted" style="font-size:12.5px;margin:18px 0 32px" id="dupInfo"></p>
+  </main>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script type="module">
-// =====================================================================
-// Configuration Firebase (app web "dashboard")
-// =====================================================================
 const firebaseConfig = {
   apiKey: "AIzaSyDOWOSDZ1rZrFz1QAClIl-S0ZJ95XlpOMc",
   authDomain: "modapp-d8bb6.firebaseapp.com",
@@ -449,9 +385,9 @@ function dedupe(list) {
 }
 // PARSER END
 
-// =====================================================================
-// Outils d'affichage
-// =====================================================================
+// ---------------------------------------------------------------------
+// Outils
+// ---------------------------------------------------------------------
 const $ = (id) => document.getElementById(id);
 const nf = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
 const fcfa = (v) => v == null ? "" : nf.format(v) + " F";
@@ -459,34 +395,31 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<"
 const sortDate = (tx) => tx.tx_date || tx.received_at || "";
 const dayKey = (tx) => sortDate(tx).slice(0, 10);
 const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
-function prettyDay(key) { const [y, m, d] = key.split("-"); return `${+d} ${MOIS[+m - 1]}`; }
+const prettyDay = (k) => `${+k.slice(8, 10)} ${MOIS[+k.slice(5, 7) - 1]}`;
 function prettyDate(tx) {
   const d = sortDate(tx); if (!d) return "date inconnue";
   const [day, time] = d.split("T");
-  return prettyDay(day) + (time ? " · " + time.slice(0, 5) : "") + (tx.tx_date ? "" : " (réception)");
+  return prettyDay(day) + (time ? " " + time.slice(0, 5) : "");
 }
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const PAGE = matchMedia("(max-width: 719px)").matches ? 15 : 30;
 
-function animateNumber(el, to, suffix = " F", signed = false) {
+function countTo(el, to, small = false) {
   const from = Number(el.dataset.v || 0); el.dataset.v = to;
-  const show = (v) => el.innerHTML = (signed && v > 0 ? "+" : "") + nf.format(Math.round(v)) + (el.id === "balTotal" ? "<small>F</small>" : suffix);
-  if (reduceMotion || from === to) { show(to); return; }
-  const t0 = performance.now(), dur = 900;
-  const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); show(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
+  const show = (v) => el.innerHTML = nf.format(Math.round(v)) + (small ? "<small>F</small>" : " F");
+  if (reduceMotion || from === to) return show(to);
+  const t0 = performance.now();
+  const step = (t) => { const k = Math.min(1, (t - t0) / 800); show(from + (to - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
-
 let toastTimer;
-function toast(html) {
-  const t = $("toast"); t.innerHTML = html; t.classList.add("show");
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 4200);
-}
+function toast(html) { const t = $("toast"); t.innerHTML = html; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 4200); }
 
-// =====================================================================
-// État et filtres
-// =====================================================================
+// ---------------------------------------------------------------------
+// État, filtres
+// ---------------------------------------------------------------------
 let all = [], duplicates = 0, knownIds = null, freshIds = new Set();
-const PAGE = matchMedia("(max-width: 900px)").matches ? 15 : 40;
 const state = { period: "30", cat: "all", q: "", day: null, limit: PAGE };
 
 function inPeriod(tx) {
@@ -496,93 +429,98 @@ function inPeriod(tx) {
   if (state.period === "month") return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
   return (now - date) / 864e5 <= Number(state.period);
 }
-function periodList() { return all.filter(inPeriod); }
+const periodList = () => all.filter(inPeriod);
 function filtered() {
   const q = state.q.toLowerCase();
-  return periodList().filter(tx =>
-    (state.cat === "all" || tx.category === state.cat) &&
-    (!state.day || dayKey(tx) === state.day) &&
-    (!q || [tx.counterparty_name, tx.counterparty_number, tx.merchant, tx.reference, tx.amount, tx.raw_message]
-      .some(v => String(v ?? "").toLowerCase().includes(q))));
+  return periodList().filter(tx => (state.cat === "all" || tx.category === state.cat) && (!state.day || dayKey(tx) === state.day) &&
+    (!q || [tx.counterparty_name, tx.counterparty_number, tx.merchant, tx.reference, tx.amount, tx.raw_message].some(v => String(v ?? "").toLowerCase().includes(q))));
 }
+function press(sel, btn) { document.querySelectorAll(sel).forEach(x => x.setAttribute("aria-pressed", x === btn)); }
+document.querySelectorAll("[data-period]").forEach(b => b.addEventListener("click", () => { state.period = b.dataset.period; state.day = null; state.limit = PAGE; press("[data-period]", b); render(); }));
+document.querySelectorAll("[data-cat]").forEach(b => b.addEventListener("click", () => { state.cat = b.dataset.cat; state.limit = PAGE; press("[data-cat]", b); render(); }));
+$("search").addEventListener("input", (e) => { state.q = e.target.value.trim(); state.limit = PAGE; render(); });
+$("dayClear").addEventListener("click", () => { state.day = null; render(); });
+$("moreBtn").addEventListener("click", () => { state.limit += PAGE; render(); });
 
-document.querySelectorAll("[data-period]").forEach(b => b.addEventListener("click", () => {
-  state.period = b.dataset.period; state.day = null; state.limit = PAGE;
-  document.querySelectorAll("[data-period]").forEach(x => x.setAttribute("aria-pressed", x === b));
-  render(true);
-}));
-document.querySelectorAll("[data-cat]").forEach(b => b.addEventListener("click", () => {
-  state.cat = b.dataset.cat; state.limit = PAGE;
-  document.querySelectorAll("[data-cat]").forEach(x => x.setAttribute("aria-pressed", x === b));
-  render(false);
-}));
-$("search").addEventListener("input", (e) => { state.q = e.target.value.trim(); state.limit = PAGE; render(false); });
-$("dayClear").addEventListener("click", () => { state.day = null; render(false); });
-$("moreBtn").addEventListener("click", () => { state.limit += PAGE; render(false); });
+// ---------------------------------------------------------------------
+// Soldes à l'instant T (dernier solde lu par compte)
+// ---------------------------------------------------------------------
+function walletOf(tx) {
+  if (tx.account) return { key: "bank|" + tx.account, name: tx.provider || "Banque", detail: "Compte " + tx.account };
+  if (tx.provider === "Orange Money" || (tx.reference && /^[A-Z]{2}\d{6}\./.test(tx.reference))) return { key: "mobile", name: "Mobile money", detail: null };
+  return null;
+}
+function ago(isoStr) {
+  if (!isoStr) return "";
+  const min = Math.round((Date.now() - new Date(isoStr)) / 6e4);
+  if (min < 1) return "à l'instant"; if (min < 60) return `il y a ${min} min`;
+  const h = Math.round(min / 60); if (h < 24) return `il y a ${h} h`;
+  const d = Math.round(h / 24); return d === 1 ? "hier" : `il y a ${d} jours`;
+}
+let wallets = [], lastBal = new Map();
+function computeWallets() {
+  const w = new Map();
+  for (const tx of [...all].sort((a, b) => sortDate(a).localeCompare(sortDate(b)))) {
+    const k = walletOf(tx); if (!k) continue;
+    const cur = w.get(k.key) || { ...k, orange: false };
+    if (tx.provider === "Orange Money") cur.orange = true;
+    if (tx.balance_after != null) { cur.balance = tx.balance_after; cur.when = sortDate(tx); }
+    w.set(k.key, cur);
+  }
+  return [...w.values()].filter(x => x.balance != null).map(x => ({ ...x, name: x.key === "mobile" && x.orange ? "Orange Money" : x.name }));
+}
+function renderWallets() {
+  wallets = computeWallets();
+  if (wallets.length) countTo($("balTotal"), wallets.reduce((s, x) => s + x.balance, 0), true); else $("balTotal").textContent = "—";
+  $("wallets").innerHTML = wallets.map(x => `<li class="${lastBal.size && lastBal.get(x.key) !== x.balance ? "flash" : ""}">
+      <span class="n">${esc(x.name)}<span class="w" data-when="${esc(x.when)}" data-pre="${esc(x.detail ? x.detail + " · " : "")}">${esc(x.detail ? x.detail + " · " : "")}${esc(ago(x.when))}</span></span>
+      <span class="v">${fcfa(x.balance)}</span></li>`).join("") || `<li><span class="muted">Aucun solde lu. Il apparaîtra au prochain SMS financier.</span></li>`;
+  lastBal = new Map(wallets.map(x => [x.key, x.balance]));
+  scene3d.update(wallets, all);
+}
+setInterval(() => document.querySelectorAll(".wallets .w").forEach(el => el.textContent = el.dataset.pre + ago(el.dataset.when)), 30000);
 
-// =====================================================================
-// Rendu des panneaux
-// =====================================================================
-const PERIOD_LABEL = { "7": "7 derniers jours", "30": "30 derniers jours", month: "ce mois-ci", all: "toute la période" };
-
-function render(rebuildScene) {
+// ---------------------------------------------------------------------
+// Rendu
+// ---------------------------------------------------------------------
+function render() {
   const period = periodList();
-  let sIn = 0, sOut = 0, sFees = 0, check = 0;
+  let sIn = 0, sOut = 0, sFees = 0;
   for (const tx of period) {
     if (tx.category === "ENTREE") sIn += tx.amount || 0;
     if (tx.category === "DEPENSE") sOut += tx.amount || 0;
     sFees += (tx.fees || 0) + (tx.tax || 0);
-    if (tx.category === "A_VERIFIER") check++;
   }
-  const net = sIn - sOut - sFees;
-  $("netLabel").textContent = "Net, " + PERIOD_LABEL[state.period];
-  animateNumber($("net"), net, " F", true);
-  $("net").className = net >= 0 ? "in" : "out";
-  renderWallets();
-  animateNumber($("sumIn"), sIn); animateNumber($("sumOut"), sOut); animateNumber($("sumFees"), sFees);
-  const maxFlow = Math.max(sIn, sOut, sFees, 1);
-  $("barIn").style.width = (sIn / maxFlow * 100) + "%";
-  $("barOut").style.width = (sOut / maxFlow * 100) + "%";
-  $("barFees").style.width = (sFees / maxFlow * 100) + "%";
-  $("count").textContent = period.length;
-  $("toCheck").textContent = check;
-  $("dupInfo").textContent = duplicates ? `${duplicates} doublon(s) ignoré(s)` : "";
-
-  // filtre du jour
+  countTo($("sumIn"), sIn); countTo($("sumOut"), sOut); countTo($("sumFees"), sFees);
+  $("dupInfo").textContent = duplicates ? `${duplicates} SMS reçu(s) en double, compté(s) une seule fois.` : "";
   $("dayFilter").classList.toggle("hidden", !state.day);
-  if (state.day) $("dayFilterText").textContent = "Jour : " + prettyDay(state.day);
+  if (state.day) $("dayFilterText").textContent = prettyDay(state.day);
 
-  // liste
+  renderWallets();
+  renderChart(period);
+
   const list = filtered();
   $("listInfo").textContent = list.length + (list.length > 1 ? " opérations" : " opération");
   $("txList").innerHTML = list.slice(0, state.limit).map((tx, i) => {
-    const kind = tx.category === "ENTREE" ? "in" : tx.category === "DEPENSE" ? "out" : "warn";
-    const sign = kind === "in" ? "+" : kind === "out" ? "−" : "";
-    const who = tx.counterparty_name || (tx.account ? "Compte " + tx.account : tx.operation_type || "Opération à vérifier");
+    const isIn = tx.category === "ENTREE", isOut = tx.category === "DEPENSE";
+    const who = tx.counterparty_name || (tx.account ? tx.provider + " · " + tx.account : tx.operation_type) || "Opération";
     const sub = [tx.operation_type, tx.counterparty_number, prettyDate(tx)].filter(Boolean).join(" · ");
     const ft = (tx.fees || 0) + (tx.tax || 0);
-    const initial = esc((who.match(/[A-Za-zÀ-ÿ0-9]/) || ["?"])[0].toUpperCase());
-    const details = [
-      ["Fournisseur", tx.provider], ["Montant", fcfa(tx.amount)], ["Frais", fcfa(tx.fees)], ["Taxe", fcfa(tx.tax)],
+    const details = [["Fournisseur", tx.provider], ["Montant", fcfa(tx.amount)], ["Frais", fcfa(tx.fees)], ["Taxe", fcfa(tx.tax)],
       ["Total débité", fcfa(tx.total_debited)], ["Solde après", fcfa(tx.balance_after)], ["Référence", tx.reference],
-      ["Reçu le", tx.received_at ? tx.received_at.replace("T", " ") : null]
-    ].filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
-    return `<li class="${freshIds.has(tx.id) ? "fresh" : ""}">
-      <button class="row" aria-expanded="false" data-i="${i}">
-        <span class="ico ${kind} ${kind}">${initial}</span>
-        <span><span class="who" style="display:block">${esc(who)}</span><span class="sub">${esc(sub)}</span></span>
-        <span class="amt ${kind}">${tx.amount == null ? "?" : sign + fcfa(tx.amount)}${ft ? `<small>frais ${fcfa(ft)}</small>` : ""}</span>
-      </button>
-      <div class="raw hidden" id="raw-${i}">${esc(tx.raw_message)}<dl>${details}</dl></div>
-    </li>`;
-  }).join("") || `<li class="empty">Aucune opération ne correspond. Élargis la période ou efface la recherche.</li>`;
+      ["Reçu le", tx.received_at ? tx.received_at.replace("T", " ") : null]].filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
+    return `<li class="${freshIds.has(tx.id) ? "fresh" : ""}"><button class="row" aria-expanded="false" data-i="${i}">
+        <span class="who">${esc(who)}${tx.category === "A_VERIFIER" ? '<span class="check">à vérifier</span>' : ""}</span>
+        <span class="amt ${isIn ? "gold" : ""}">${tx.amount == null ? "?" : (isIn ? "+" : isOut ? "−" : "") + fcfa(tx.amount)}${ft ? `<small>frais ${fcfa(ft)}</small>` : ""}</span>
+        <span class="sub">${esc(sub)}</span></button>
+      <div class="raw hidden" id="raw-${i}">${esc(tx.raw_message)}<dl>${details}</dl></div></li>`;
+  }).join("") || `<li class="empty">Rien pour ces critères. Change la période ou efface la recherche.</li>`;
   $("moreBtn").classList.toggle("hidden", list.length <= state.limit);
   document.querySelectorAll(".tx .row").forEach(b => b.addEventListener("click", () => {
     const open = b.getAttribute("aria-expanded") === "true";
     b.setAttribute("aria-expanded", !open); $("raw-" + b.dataset.i).classList.toggle("hidden", open);
   }));
 
-  // correspondants (sur la période)
   const cp = new Map();
   for (const tx of period) {
     if (!tx.counterparty_name && !tx.counterparty_number) continue;
@@ -591,293 +529,308 @@ function render(rebuildScene) {
     e.n++; if (tx.category === "ENTREE") e.recu += tx.amount || 0; if (tx.category === "DEPENSE") e.envoye += tx.amount || 0;
     cp.set(key, e);
   }
-  const people = [...cp.values()].sort((a, b) => (b.recu + b.envoye) - (a.recu + a.envoye)).slice(0, 8);
+  const people = [...cp.values()].sort((a, b) => (b.recu + b.envoye) - (a.recu + a.envoye)).slice(0, 6);
   const maxP = Math.max(1, ...people.map(p => p.recu + p.envoye));
-  $("people").innerHTML = people.map(p => `<li>
-      <span><span class="name" style="display:block">${esc(p.name || p.number)}</span><span class="sub">${esc(p.number || "")} · ${p.n} op.</span></span>
-      <span class="nums">${p.recu ? `<span class="in">+${fcfa(p.recu)}</span><br>` : ""}${p.envoye ? `<span class="out">−${fcfa(p.envoye)}</span>` : ""}</span>
-      <span class="track" style="width:${Math.max(6, (p.recu + p.envoye) / maxP * 100)}%"><span style="flex:${p.recu}"></span><span style="flex:${p.envoye}"></span></span>
-    </li>`).join("") || `<li class="soft">Personne d'identifié sur cette période.</li>`;
-
-  if (rebuildScene) scene3d.build(period);
+  $("people").innerHTML = people.map(p => `<li><span class="n">${esc(p.name || p.number)}<span class="s" style="display:block">${esc(p.number || "")} · ${p.n} op.</span></span>
+      <span class="v">${p.recu ? `<span class="gold">+${fcfa(p.recu)}</span><br>` : ""}${p.envoye ? `−${fcfa(p.envoye)}` : ""}</span>
+      <span class="track" style="width:${Math.max(6, (p.recu + p.envoye) / maxP * 100)}%"><span style="flex:${p.recu}"></span><span style="flex:${p.envoye}"></span></span></li>`).join("")
+    || `<li class="muted">Personne d'identifié sur cette période.</li>`;
 }
 
-
-// ---------------------------------------------------------------------
-// Soldes à l'instant T : dernier solde lu pour chaque portefeuille / compte
-// ---------------------------------------------------------------------
-function walletOf(tx) {
-  if (tx.account) return { key: "bank|" + tx.account, name: tx.provider || "Banque", detail: "Compte " + tx.account };
-  if (tx.provider === "Orange Money" || (tx.reference && /^[A-Z]{2}\d{6}\./.test(tx.reference)))
-    return { key: "mobile", name: "Mobile money", detail: null };
-  return null;
-}
-function ago(iso) {
-  if (!iso) return "";
-  const min = Math.round((Date.now() - new Date(iso)) / 6e4);
-  if (min < 1) return "à l'instant";
-  if (min < 60) return `il y a ${min} min`;
-  const h = Math.round(min / 60); if (h < 24) return `il y a ${h} h`;
-  const d = Math.round(h / 24); return d === 1 ? "hier" : `il y a ${d} jours`;
-}
-let lastWallets = new Map();
-function renderWallets() {
-  const w = new Map();
-  for (const tx of [...all].sort((a, b) => sortDate(a).localeCompare(sortDate(b)))) {
-    const k = walletOf(tx); if (!k) continue;
-    const cur = w.get(k.key) || { ...k, orange: false };
-    if (tx.provider === "Orange Money") cur.orange = true;
-    if (tx.balance_after != null) { cur.balance = tx.balance_after; cur.tx = tx; }
-    w.set(k.key, cur);
+// Graphique jour par jour (SVG) : barre dorée vers le haut = entrées, barre argent vers le bas = sorties
+function renderChart(period) {
+  const map = new Map();
+  for (const tx of period) {
+    const k = dayKey(tx); if (!k) continue;
+    const b = map.get(k) || { in: 0, out: 0, n: 0 };
+    if (tx.category === "ENTREE") b.in += tx.amount || 0;
+    if (tx.category === "DEPENSE") b.out += (tx.amount || 0) + (tx.fees || 0) + (tx.tax || 0);
+    b.n++; map.set(k, b);
   }
-  const items = [...w.values()].filter(x => x.balance != null);
-  const total = items.reduce((s, x) => s + x.balance, 0);
-  if (items.length) animateNumber($("balTotal"), total); else $("balTotal").textContent = "—";
-  $("wallets").innerHTML = items.map(x => {
-    const name = x.key === "mobile" && x.orange ? "Orange Money" : x.name;
-    const changed = lastWallets.size && lastWallets.get(x.key) !== x.balance;
-    const when = sortDate(x.tx);
-    return `<li class="${changed ? "flash" : ""}"><span class="w-name">${esc(name)}</span><span class="w-val">${fcfa(x.balance)}</span>
-      <span class="w-when" data-when="${esc(when)}">${esc(x.detail ? x.detail + " · " : "")}mis à jour ${esc(ago(when))}</span></li>`;
-  }).join("") || `<li><span class="soft">Aucun solde lu pour l'instant. Il apparaîtra au prochain SMS financier.</span></li>`;
-  lastWallets = new Map(items.map(x => [x.key, x.balance]));
+  const end = new Date(); const n = state.period === "7" ? 7 : 30;
+  let first = new Date(end); first.setDate(first.getDate() - n + 1);
+  if (state.period === "month") first = new Date(end.getFullYear(), end.getMonth(), 1);
+  if (state.period === "all" && map.size) { const k0 = [...map.keys()].sort()[0]; const f = new Date(k0 + "T12:00"); if (f < first) first = f; }
+  const days = []; for (let d = new Date(first); d <= end; d.setDate(d.getDate() + 1)) { const k = iso(d); days.push({ key: k, ...(map.get(k) || { in: 0, out: 0, n: 0 }) }); }
+  const shown = days.slice(-60);
+  $("chartInfo").textContent = shown.length < days.length ? "60 derniers jours" : "";
+  const W = 600, H = 150, mid = 78, max = Math.max(1, ...shown.map(d => Math.max(d.in, d.out)));
+  const bw = W / shown.length, pad = Math.max(1, bw * 0.22);
+  const bars = shown.map((d, i) => {
+    const x = i * bw + pad / 2, w = bw - pad, hi = d.in / max * (mid - 14), ho = d.out / max * (H - mid - 22);
+    const sel = state.day === d.key ? ' opacity="1"' : state.day ? ' opacity=".35"' : "";
+    return `<g data-k="${d.key}"${sel}><rect x="${x}" y="0" width="${bw - pad / 2}" height="${H}" fill="transparent"/>` +
+      (d.in ? `<rect x="${x}" y="${mid - hi}" width="${w}" height="${hi}" rx="${Math.min(3, w / 2)}" fill="var(--gold)"/>` : "") +
+      (d.out ? `<rect x="${x}" y="${mid + 2}" width="${w}" height="${ho}" rx="${Math.min(3, w / 2)}" fill="var(--silver)"/>` : "") + "</g>";
+  }).join("");
+  const ticks = [0, Math.floor(shown.length / 2), shown.length - 1].filter((v, i, a) => a.indexOf(v) === i && shown[v])
+    .map(i => `<text x="${Math.min(W - 30, i * bw + 2)}" y="${H - 4}">${prettyDay(shown[i].key)}</text>`).join("");
+  $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Entrées et sorties par jour">
+    <line class="axis" x1="0" x2="${W}" y1="${mid + 1}" y2="${mid + 1}"/>${bars}${ticks}</svg>`;
+  $("chart").querySelectorAll("g[data-k]").forEach(g => g.addEventListener("click", () => {
+    const d = shown.find(x => x.key === g.dataset.k);
+    state.day = state.day === d.key ? null : d.key;
+    $("chartTip").innerHTML = d.n ? `${prettyDay(d.key)} : <span class="gold">+${fcfa(d.in)}</span> · −${fcfa(d.out)} · ${d.n} op.` : `${prettyDay(d.key)} : aucune opération.`;
+    render();
+  }));
 }
-setInterval(() => document.querySelectorAll(".w-when").forEach(el => {
-  const prefix = el.textContent.split("mis à jour")[0];
-  el.textContent = prefix + "mis à jour " + ago(el.dataset.when);
-}), 30000);
 
-// =====================================================================
-// Scène 3D : une pile de pièces par jour (jade = entrées, corail = dépenses)
-// =====================================================================
+// ---------------------------------------------------------------------
+// Scène 3D : un bureau, deux personnes assises qui gèrent les comptes.
+// Les écrans affichent les vrais chiffres : soldes à gauche, dernières opérations à droite.
+// ---------------------------------------------------------------------
 const scene3d = (() => {
-  const stage = $("stage"), tip = $("tip");
+  const stage = $("stage");
   let renderer;
-  try {
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
-  } catch (e) {
-    stage.insertAdjacentHTML("beforeend", `<div class="nogl">La vue 3D n'est pas disponible sur cet appareil. Les chiffres et la liste restent à jour.</div>`);
-    return { build() {}, drop() {} };
-  }
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
+  catch (e) { stage.insertAdjacentHTML("beforeend", `<div class="nogl">La vue 3D n'est pas disponible sur cet appareil.</div>`); return { update() {}, celebrate() {} }; }
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
   stage.prepend(renderer.domElement);
 
-  const labels = new CSS2DRenderer();
-  labels.domElement.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:2";
-  stage.appendChild(labels.domElement);
-
   const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
-  scene.fog = new THREE.Fog(0x161b46, 40, 90);
-
-  const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 200);
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer), 0.04).texture;
+  scene.fog = new THREE.Fog(0x161c30, 9, 20);
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+  const isTouch = matchMedia("(pointer: coarse)").matches;
   const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true; controls.dampingFactor = 0.08;
-  controls.minPolarAngle = 0.25; controls.maxPolarAngle = 1.35;
-  controls.enablePan = false; controls.minDistance = 6; controls.maxDistance = 60;
-  controls.autoRotate = !reduceMotion; controls.autoRotateSpeed = 0.35;
-  renderer.domElement.addEventListener("pointerdown", () => controls.autoRotate = false);
+  controls.enabled = !isTouch;
+  controls.enableDamping = true; controls.enablePan = false; controls.enableZoom = false;
+  controls.minAzimuthAngle = -0.2; controls.maxAzimuthAngle = 1.1; controls.minPolarAngle = 0.8; controls.maxPolarAngle = 1.4;
 
-  // lumière
-  scene.add(new THREE.HemisphereLight(0xbfc8ff, 0x1a1f50, 0.55));
-  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
-  sun.position.set(8, 16, 10); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.radius = 4;
-  scene.add(sun);
-  const rim = new THREE.DirectionalLight(0x7f8cff, 1.1); rim.position.set(-10, 6, -12); scene.add(rim);
+  scene.add(new THREE.HemisphereLight(0xe4e8f6, 0x1a1f33, 0.75));
+  const key = new THREE.DirectionalLight(0xfff4e2, 2.2); key.position.set(3, 6, 4); key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 5; key.shadow.bias = -0.0005;
+  Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -3 }); scene.add(key);
+  const fill = new THREE.DirectionalLight(0xa9b4dc, 0.7); fill.position.set(-4, 3, 2); scene.add(fill);
 
-  // sol
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 64),
-    new THREE.MeshStandardMaterial({ color: 0x1b2155, roughness: 0.55, metalness: 0.2 }));
-  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-  const grid = new THREE.GridHelper(120, 120, 0x3a4290, 0x262c6a);
-  grid.material.transparent = true; grid.material.opacity = 0.35; grid.position.y = 0.002; scene.add(grid);
+  const mat = (color, rough = 0.7, metal = 0) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
+  const add = (geo, m, x, y, z, parent = scene) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
+  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const cap = (r, l) => new THREE.CapsuleGeometry(r, l, 6, 14);
+  const sph = (r) => new THREE.SphereGeometry(r, 20, 16);
 
-  // pièce : cylindre biseauté (corps + deux faces)
-  const COIN_H = 0.11, COIN_R = 0.42;
-  const coinGeo = new THREE.CylinderGeometry(COIN_R, COIN_R, COIN_H * 0.92, 48, 1);
-  const matIn = new THREE.MeshPhysicalMaterial({ color: 0x3fd6a0, metalness: 0.85, roughness: 0.28, clearcoat: 0.6, clearcoatRoughness: 0.2 });
-  const matOut = new THREE.MeshPhysicalMaterial({ color: 0xff7a85, metalness: 0.85, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.2 });
-  const matHi = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.6, roughness: 0.2, emissive: 0x9db0ff, emissiveIntensity: 0.35 });
+  const M = { floor: mat(0x1d2438, 0.95), desk: mat(0x28324f, 0.45, 0.1), deskEdge: mat(0xd8b15e, 0.35, 0.5),
+              dark: mat(0x12151f, 0.4, 0.3), metal: mat(0x8a90a0, 0.3, 0.8), chair: mat(0x252b3f, 0.75), mesh: mat(0x3a4361, 0.9),
+              key: mat(0x2d3142, 0.6), pot: mat(0xe6e7ec, 0.6), leaf: mat(0x4f6b55, 0.8) };
 
-  let group = null, meshes = [], days = [], unit = 1, anims = [];
-  const dummy = new THREE.Object3D();
+  const floor = add(new THREE.CircleGeometry(40, 64), M.floor, 0, 0, 0); floor.rotation.x = -Math.PI / 2; floor.castShadow = false;
 
-  function niceUnit(maxDay) {
-    const target = maxDay / 40; if (target <= 0) return 1;
-    const p = Math.pow(10, Math.floor(Math.log10(target)));
-    for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= target) return m * p;
-    return 10 * p;
+  // bureau : un plateau, deux flancs pleins, un filet doré sur la tranche
+  const DESK_Y = 0.76;
+  add(box(3.6, 0.06, 1.05), M.desk, 0, DESK_Y, -0.2);
+  add(box(3.6, 0.012, 0.012), M.deskEdge, 0, DESK_Y - 0.02, 0.33).castShadow = false;
+  [-1.77, 1.77].forEach(x => add(box(0.06, DESK_Y, 1.05), M.desk, x, DESK_Y / 2, -0.2));
+  add(box(3.4, 0.4, 0.04), M.desk, 0, DESK_Y - 0.25, -0.7);
+
+  // plante
+  add(new THREE.CylinderGeometry(0.1, 0.08, 0.2, 20), M.pot, 1.55, DESK_Y + 0.13, -0.45);
+  for (let i = 0; i < 9; i++) {
+    const leaf = add(new THREE.SphereGeometry(0.07, 10, 8), M.leaf, 1.55 + Math.sin(i * 2.1) * 0.06, DESK_Y + 0.3 + (i % 3) * 0.06, -0.45 + Math.cos(i * 2.1) * 0.06);
+    leaf.scale.set(0.6, 1.4, 0.6); leaf.rotation.z = Math.sin(i) * 0.6;
   }
 
-  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  const JOURS = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."];
+  // écrans : textures dessinées à partir des données
+  function screenTexture(w, h) {
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    return { c, ctx: c.getContext("2d"), t };
+  }
+  const S1 = screenTexture(1024, 600), S2 = screenTexture(800, 500);
+  function monitor(x, w, h, tex, tilt = 0) {
+    const g = new THREE.Group(); g.position.set(x, DESK_Y, -0.48); g.rotation.y = tilt; scene.add(g);
+    add(box(0.32, 0.02, 0.2), M.dark, 0, 0.01, 0, g);
+    add(box(0.05, 0.32, 0.04), M.metal, 0, 0.17, -0.03, g);
+    add(box(w + 0.04, h + 0.04, 0.035), M.dark, 0, 0.34 + h / 2, -0.02, g);
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex.t, toneMapped: false }));
+    scr.position.set(0, 0.34 + h / 2, 0.0); g.add(scr);
+    const glow = new THREE.PointLight(0x8fa3ff, 0.6, 2.2); glow.position.set(0, 0.34 + h / 2, 0.4); g.add(glow);
+    return scr;
+  }
+  const scr1 = monitor(-0.85, 1.3, 0.76, S1, 0.12);
+  const scr2 = monitor(0.95, 1.0, 0.62, S2, -0.12);
+  scr1.userData.go = "balances"; scr2.userData.go = "txList";
 
-  // Un calendrier : une case par jour (lundi à dimanche), au plus 6 semaines
-  function buckets(list) {
-    const map = new Map();
-    for (const tx of list) {
-      const k = dayKey(tx); if (!k) continue;
-      const b = map.get(k) || { in: 0, out: 0, n: 0 };
-      if (tx.category === "ENTREE") b.in += tx.amount || 0;
-      if (tx.category === "DEPENSE") b.out += (tx.amount || 0) + (tx.fees || 0) + (tx.tax || 0);
-      b.n++; map.set(k, b);
+  // claviers, souris
+  add(box(0.5, 0.02, 0.16), M.key, -0.85, DESK_Y + 0.04, 0.0);
+  add(box(0.44, 0.02, 0.15), M.key, 0.9, DESK_Y + 0.04, 0.0);
+  const mouse = add(new THREE.SphereGeometry(0.035, 12, 10), M.key, 1.25, DESK_Y + 0.045, 0.02); mouse.scale.set(1, 0.5, 1.5);
+
+  // fauteuil de bureau
+  function chair(x) {
+    const g = new THREE.Group(); g.position.set(x, 0, 0.72); scene.add(g);
+    for (let i = 0; i < 5; i++) {
+      const a = i / 5 * Math.PI * 2, leg = add(box(0.04, 0.03, 0.3), M.dark, Math.sin(a) * 0.15, 0.07, Math.cos(a) * 0.15, g); leg.rotation.y = a;
+      add(sph(0.03), M.dark, Math.sin(a) * 0.3, 0.03, Math.cos(a) * 0.3, g);
     }
-    const end = new Date(); end.setHours(12, 0, 0, 0);
-    const span = state.period === "7" ? 7 : 42;
-    const first = new Date(end); first.setDate(first.getDate() - span + 1);
-    const keys = [...map.keys()].sort();
-    if (state.period !== "7" && keys.length && keys[0] > iso(first)) { const f = new Date(keys[0] + "T12:00"); if (f > first) first.setTime(f.getTime()); }
-    if (state.period === "month") first.setDate(1);
-    const start = new Date(first); start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
-    const out = [];
-    for (let d = new Date(start), i = 0; d <= end; d.setDate(d.getDate() + 1), i++) {
-      const k = iso(d), v = map.get(k) || { in: 0, out: 0, n: 0 };
-      out.push({ key: k, col: i % 7, row: Math.floor(i / 7), inRange: d >= first, today: k === iso(end), ...v });
+    add(new THREE.CylinderGeometry(0.03, 0.03, 0.32, 12), M.metal, 0, 0.25, 0, g);
+    add(box(0.52, 0.08, 0.5), M.chair, 0, 0.45, -0.02, g);
+    add(box(0.5, 0.7, 0.06), M.mesh, 0, 0.88, 0.25, g).rotation.x = 0.08;
+    add(box(0.3, 0.14, 0.06), M.chair, 0, 1.32, 0.29, g);
+    [-0.28, 0.28].forEach(ax => { add(box(0.05, 0.22, 0.05), M.dark, ax, 0.6, 0.02, g); add(box(0.07, 0.03, 0.26), M.chair, ax, 0.71, -0.02, g); });
+    return g;
+  }
+
+  // personne assise, vue de dos, face à son écran
+  function person(x, look) {
+    const m = { skin: mat(look.skin, 0.55), shirt: mat(look.shirt, 0.85), pants: mat(look.pants, 0.9), hair: mat(look.hair, 0.95), shoe: mat(0xe9eaee, 0.6) };
+    const g = new THREE.Group(); g.position.set(x, 0, 0.7); g.rotation.y = Math.PI; scene.add(g); // face à -z
+    [-0.1, 0.1].forEach(lx => {
+      add(cap(0.075, 0.3), m.pants, lx, 0.53, 0.2, g).rotation.x = Math.PI / 2;
+      add(cap(0.065, 0.32), m.pants, lx, 0.3, 0.4, g);
+      add(box(0.1, 0.07, 0.22), m.shoe, lx, 0.04, 0.45, g);
+    });
+    const torso = new THREE.Group(); torso.position.set(0, 0.55, 0.02); torso.rotation.x = 0.12; g.add(torso);
+    add(cap(0.19, 0.34), m.shirt, 0, 0.36, 0, torso);
+    const head = new THREE.Group(); head.position.set(0, 0.82, 0.04); torso.add(head);
+    add(new THREE.CylinderGeometry(0.055, 0.065, 0.1, 12), m.skin, 0, -0.12, 0, head);
+    add(sph(0.14), m.skin, 0, 0, 0, head);
+    [-0.14, 0.14].forEach(ex => add(sph(0.035), m.skin, ex, -0.01, 0, head));
+    if (look.curly) for (let i = 0; i < 26; i++) {
+      const th = (i / 26) * Math.PI * 2 * 2.3, ph = 0.25 + (i % 7) / 7 * 1.25;
+      add(sph(0.055), m.hair, Math.sin(ph) * Math.cos(th) * 0.13, Math.cos(ph) * 0.13 + 0.03, Math.sin(ph) * Math.sin(th) * 0.13 - 0.03, head);
+    } else {
+      const capHair = add(new THREE.SphereGeometry(0.148, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), m.hair, 0, 0.015, -0.01, head);
+      capHair.rotation.x = -0.35;
+      add(sph(0.08), m.hair, 0, 0.1, -0.13, head);           // chignon
     }
-    return out;
+    function arm(side) {
+      const sh = new THREE.Group(); sh.position.set(side * 0.24, 0.6, 0); torso.add(sh);
+      add(cap(0.06, 0.24), m.shirt, 0, -0.15, 0, sh);
+      const el = new THREE.Group(); el.position.set(0, -0.3, 0); sh.add(el);
+      add(cap(0.052, 0.22), m.shirt, 0, -0.13, 0, el);
+      add(sph(0.055), m.skin, 0, -0.29, 0, el);
+      return { sh, el };
+    }
+    return { g, torso, head, L: arm(-1), R: arm(1) };
   }
+  chair(-0.85); chair(0.95);
+  const P1 = person(-0.85, { skin: 0x6b432d, shirt: 0x2f3a5c, pants: 0x1c2131, hair: 0x15110e, curly: true });
+  const P2 = person(0.95, { skin: 0x8a5a3c, shirt: 0x6d7385, pants: 0x262b3a, hair: 0x1b1410, curly: false });
 
-  function build(list) {
-    if (group) { scene.remove(group); group.traverse(o => { if (o.isCSS2DObject) o.element.remove(); }); }
-    group = new THREE.Group(); scene.add(group); meshes = []; anims = [];
-    days = buckets(list);
-    const maxDay = Math.max(1, ...days.map(d => Math.max(d.in, d.out)));
-    unit = niceUnit(maxDay);
-    const rows = Math.max(1, ...days.map(d => d.row + 1));
-    const cell = 2.3, width = 6 * cell, depth = (rows - 1) * cell;
-    $("scaleInfo").textContent = days.some(d => d.n) ? `1 pièce ≈ ${nf.format(unit)} F · une case par jour` : "";
-
-    const tileGeo = new THREE.BoxGeometry(cell * 0.92, 0.06, cell * 0.92);
-    const tileMat = new THREE.MeshStandardMaterial({ color: 0x232a6c, roughness: 0.6, metalness: 0.15 });
-    const tileOff = new THREE.MeshStandardMaterial({ color: 0x1c2259, roughness: 0.8, metalness: 0.05, transparent: true, opacity: 0.5 });
-    const tileToday = new THREE.MeshStandardMaterial({ color: 0x3a44a8, roughness: 0.4, metalness: 0.2, emissive: 0x2b3590, emissiveIntensity: 0.6 });
-
-    days.forEach((d, i) => {
-      const x = d.col * cell - width / 2, z = d.row * cell - depth / 2;
-      const tile = new THREE.Mesh(tileGeo, d.today ? tileToday : d.inRange ? tileMat : tileOff);
-      tile.position.set(x, 0.03, z); tile.receiveShadow = true; group.add(tile);
-      if (d.inRange) {
-        const el = document.createElement("div"); el.className = "daylabel"; el.textContent = +d.key.slice(8);
-        if (d.today) { el.style.color = "#eef0ff"; el.style.fontWeight = "700"; }
-        const lab = new CSS2DObject(el); lab.position.set(x - cell * 0.32, 0.08, z + cell * 0.36); group.add(lab);
-      }
-      [["in", matIn, -0.5], ["out", matOut, 0.5]].forEach(([side, mat, dx]) => {
-        const count = d[side] > 0 ? Math.max(1, Math.min(80, Math.round(d[side] / unit))) : 0;
-        if (!count) return;
-        const mesh = new THREE.InstancedMesh(coinGeo, mat, count);
-        mesh.castShadow = true; mesh.receiveShadow = true;
-        mesh.userData = { day: i, side, count, x: x + dx * 0.9, z: z - 0.15 };
-        for (let c = 0; c < count; c++) {
-          dummy.position.set(mesh.userData.x, 0.06 + COIN_H / 2 + c * COIN_H, mesh.userData.z);
-          dummy.rotation.set(0, c * 0.7, 0); dummy.updateMatrix(); mesh.setMatrixAt(c, dummy.matrix);
-        }
-        group.add(mesh); meshes.push(mesh);
-        if (!reduceMotion) anims.push({ mesh, from: performance.now() + (d.row * 7 + d.col) * 22, dur: 700, mode: "grow" });
-      });
+  // dessin des écrans
+  const C = { bg: "#0f1424", panel: "#161c30", line: "rgba(255,255,255,.08)", text: "#f2f3f7", muted: "#8e94a9", gold: "#d8b15e", silver: "#b3bac8" };
+  const fontFam = '"Manrope", system-ui, sans-serif';
+  function drawBalances(wallets, series) {
+    const { c, ctx } = S1, W = c.width, H = c.height;
+    ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = C.panel; ctx.fillRect(0, 0, 150, H);
+    ctx.fillStyle = C.gold; ctx.beginPath(); ctx.arc(46, 52, 10, 0, 7); ctx.fill();
+    ctx.fillStyle = C.text; ctx.font = `800 30px ${fontFam}`; ctx.fillText("Flux", 64, 62);
+    ["Soldes", "Opérations", "Avec qui"].forEach((t, i) => { ctx.fillStyle = i ? C.muted : C.text; ctx.font = `600 22px ${fontFam}`; ctx.fillText(t, 30, 140 + i * 50); });
+    ctx.fillStyle = C.muted; ctx.font = `600 24px ${fontFam}`; ctx.fillText("Mes soldes maintenant", 190, 70);
+    const total = wallets.reduce((s, w) => s + w.balance, 0);
+    ctx.fillStyle = C.text; ctx.font = `800 86px ${fontFam}`; ctx.fillText(wallets.length ? nf.format(Math.round(total)) + " F" : "—", 186, 160);
+    wallets.slice(0, 3).forEach((w, i) => {
+      const y = 200 + i * 66;
+      ctx.fillStyle = C.panel; ctx.fillRect(190, y, 380, 56);
+      ctx.fillStyle = C.text; ctx.font = `700 22px ${fontFam}`; ctx.fillText(w.name, 206, y + 35);
+      ctx.textAlign = "right"; ctx.font = `800 24px ${fontFam}`; ctx.fillText(fcfa(w.balance), 556, y + 36); ctx.textAlign = "left";
     });
-    JOURS.forEach((j, c) => {
-      const el = document.createElement("div"); el.className = "daylabel"; el.textContent = j;
-      const lab = new CSS2DObject(el); lab.position.set(c * cell - width / 2, 0.05, -depth / 2 - cell * 0.75); group.add(lab);
+    // barres des 14 derniers jours
+    const x0 = 610, w0 = 380, mid = 330, max = Math.max(1, ...series.map(d => Math.max(d.in, d.out)));
+    ctx.fillStyle = C.muted; ctx.font = `600 20px ${fontFam}`; ctx.fillText("14 derniers jours", x0, 220);
+    ctx.fillStyle = C.line; ctx.fillRect(x0, mid, w0, 2);
+    const bw = w0 / series.length;
+    series.forEach((d, i) => {
+      ctx.fillStyle = C.gold; const hi = d.in / max * 80; ctx.fillRect(x0 + i * bw + 4, mid - hi, bw - 8, hi);
+      ctx.fillStyle = C.silver; const ho = d.out / max * 80; ctx.fillRect(x0 + i * bw + 4, mid + 4, bw - 8, ho);
     });
-
-    // cadrage : vue plongeante sur le calendrier
-    const tallest = Math.max(4, ...meshes.map(m => m.count)) * COIN_H;
-    const size = Math.max(width, depth) + cell;
-    controls.target.set(0, Math.min(tallest * 0.25, 1.5), 0);
-    camera.position.set(size * 0.4, size * 0.72 + tallest * 0.5, size * 1.12);
-    controls.update();
+    ctx.fillStyle = C.muted; ctx.font = `500 18px ${fontFam}`;
+    ctx.fillText("Mis à jour " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }), 190, H - 40);
+    S1.t.needsUpdate = true;
   }
-
-  // pièces qui tombent sur la pile d'un jour (nouvelle opération)
-  function drop(key) {
-    if (reduceMotion) return;
-    const i = days.findIndex(d => d.key === key); if (i < 0) return;
-    meshes.filter(m => m.userData.day === i).forEach(mesh => anims.push({ mesh, from: performance.now(), dur: 900, mode: "drop", top: Math.min(6, mesh.count) }));
-  }
-
-  function applyAnims(now) {
-    anims = anims.filter(a => {
-      const k = Math.max(0, Math.min(1, (now - a.from) / a.dur));
-      const { x, z, count } = a.mesh.userData;
-      for (let c = 0; c < count; c++) {
-        let y = 0.06 + COIN_H / 2 + c * COIN_H;
-        if (a.mode === "grow") { const e = 1 - Math.pow(1 - k, 3); y *= e; }
-        if (a.mode === "drop" && c >= count - a.top) { const e = k * k; y += (1 - e) * (6 + (c - count + a.top) * 0.8); }
-        dummy.position.set(x, Math.max(0.06 + COIN_H / 2, y), z); dummy.rotation.set(0, c * 0.7 + (1 - k) * 3, 0);
-        dummy.updateMatrix(); a.mesh.setMatrixAt(c, dummy.matrix);
-      }
-      a.mesh.instanceMatrix.needsUpdate = true;
-      return k < 1;
+  function drawOps(recent) {
+    const { c, ctx } = S2, W = c.width, H = c.height;
+    ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = C.text; ctx.font = `800 34px ${fontFam}`; ctx.fillText("Dernières opérations", 40, 70);
+    recent.slice(0, 5).forEach((tx, i) => {
+      const y = 110 + i * 72, isIn = tx.category === "ENTREE";
+      ctx.fillStyle = C.line; ctx.fillRect(40, y + 64, W - 80, 2);
+      const who = tx.counterparty_name || (tx.account ? tx.provider : tx.operation_type) || "Opération";
+      ctx.fillStyle = C.text; ctx.font = `700 26px ${fontFam}`; ctx.fillText(who.length > 22 ? who.slice(0, 21) + "…" : who, 40, y + 30);
+      ctx.fillStyle = C.muted; ctx.font = `500 20px ${fontFam}`; ctx.fillText(prettyDate(tx), 40, y + 56);
+      ctx.textAlign = "right"; ctx.fillStyle = isIn ? C.gold : C.text; ctx.font = `800 28px ${fontFam}`;
+      ctx.fillText(tx.amount == null ? "?" : (isIn ? "+" : tx.category === "DEPENSE" ? "−" : "") + fcfa(tx.amount), W - 40, y + 40); ctx.textAlign = "left";
     });
+    if (!recent.length) { ctx.fillStyle = C.muted; ctx.font = `500 24px ${fontFam}`; ctx.fillText("En attente du premier SMS…", 40, 140); }
+    S2.t.needsUpdate = true;
   }
+  function update(wallets, allTx) {
+    const end = new Date(), map = new Map();
+    for (const tx of allTx) { const k = dayKey(tx); if (!k) continue; const b = map.get(k) || { in: 0, out: 0 };
+      if (tx.category === "ENTREE") b.in += tx.amount || 0; if (tx.category === "DEPENSE") b.out += tx.amount || 0; map.set(k, b); }
+    const series = []; for (let i = 13; i >= 0; i--) { const d = new Date(end); d.setDate(d.getDate() - i); series.push(map.get(iso(d)) || { in: 0, out: 0 }); }
+    drawBalances(wallets, series); drawOps(allTx);
+  }
+  if (document.fonts) document.fonts.ready.then(() => lastArgs && update(...lastArgs));
+  let lastArgs = null;
+  const update2 = (...a) => { lastArgs = a; update(...a); };
 
-  // survol / sélection
+  // toucher un écran : aller à la section correspondante
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
-  let hoverDay = -1;
-  function pick(ev) {
+  renderer.domElement.addEventListener("click", (e) => {
     const r = renderer.domElement.getBoundingClientRect();
-    ptr.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ptr, camera);
-    const hit = ray.intersectObjects(meshes, false)[0];
-    return hit ? { day: hit.object.userData.day, x: ev.clientX - r.left, y: ev.clientY - r.top } : null;
-  }
-  function highlight(i) {
-    if (i === hoverDay) return; hoverDay = i;
-    meshes.forEach(m => m.material = m.userData.day === i ? matHi : (m.userData.side === "in" ? matIn : matOut));
-  }
-  renderer.domElement.addEventListener("pointermove", (ev) => {
-    const p = pick(ev);
-    if (!p) { highlight(-1); tip.classList.add("hidden"); renderer.domElement.style.cursor = "grab"; return; }
-    highlight(p.day); renderer.domElement.style.cursor = "pointer";
-    const d = days[p.day];
-    tip.innerHTML = `<h3>${prettyDay(d.key)}</h3><div><span class="soft">Entrées</span><b class="in">${fcfa(d.in)}</b></div>
-      <div><span class="soft">Dépenses et frais</span><b class="out">${fcfa(d.out)}</b></div><div><span class="soft">Opérations</span><b>${d.n}</b></div>`;
-    tip.style.left = p.x + "px"; tip.style.top = p.y + "px"; tip.classList.remove("hidden");
-  });
-  renderer.domElement.addEventListener("pointerleave", () => { highlight(-1); tip.classList.add("hidden"); });
-  let downAt = null;
-  renderer.domElement.addEventListener("pointerdown", (e) => downAt = [e.clientX, e.clientY]);
-  renderer.domElement.addEventListener("pointerup", (e) => {
-    if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
-    const p = pick(e); if (!p) return;
-    state.day = days[p.day].key; render(false);
-    document.querySelector(".cols").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    const hit = ray.intersectObjects([scr1, scr2], false)[0];
+    if (hit) document.getElementById(hit.object.userData.go).scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
   });
 
-  // taille + boucle (en pause hors écran)
+  // animation : P1 tape au clavier, P2 tient la souris et parcourt la liste
+  let cheer = 0;
+  function celebrate() { cheer = performance.now(); }
+  function pose(t) {
+    const s = t / 1000;
+    // P1 : deux mains sur le clavier
+    P1.torso.rotation.x = 0.12 + Math.sin(s * 0.8) * 0.01;
+    P1.head.rotation.set(0.05 + Math.sin(s * 0.6) * 0.03, Math.sin(s * 0.35) * 0.12, 0);
+    P1.L.sh.rotation.set(-0.55, 0, 0.18); P1.L.el.rotation.set(-1.0 + Math.max(0, Math.sin(s * 11)) * 0.06, 0, -0.25);
+    P1.R.sh.rotation.set(-0.55, 0, -0.18); P1.R.el.rotation.set(-1.0 + Math.max(0, Math.sin(s * 11 + 1.7)) * 0.06, 0, 0.25);
+    // P2 : main droite sur la souris (à sa droite), main gauche posée
+    P2.torso.rotation.x = 0.1;
+    P2.head.rotation.set(0.04, -0.08 + Math.sin(s * 0.5) * 0.1, 0);
+    P2.L.sh.rotation.set(-0.5, 0, 0.12); P2.L.el.rotation.set(-1.0, 0, -0.15);
+    P2.R.sh.rotation.set(-0.5 + Math.sin(s * 1.6) * 0.03, 0, -0.35); P2.R.el.rotation.set(-0.95, 0, 0.05 + Math.sin(s * 1.6) * 0.05);
+    // nouvelle opération : P1 lève le poing, P2 se tourne vers P1
+    const k = (t - cheer) / 1800;
+    if (cheer && k < 1) {
+      const e = Math.sin(Math.min(1, k) * Math.PI);
+      P1.R.sh.rotation.set(-0.55 - e * 2.2, 0, -0.18 - e * 0.2); P1.R.el.rotation.set(-1.0 + e * 0.6, 0, 0.25);
+      P1.torso.rotation.x = 0.12 - e * 0.18;
+      P2.head.rotation.y = -0.08 + e * 0.6;
+    }
+  }
+
   function resize() {
-    const w = stage.clientWidth, h = stage.clientHeight;
-    renderer.setSize(w, h, false); labels.setSize(w, h);
-    camera.aspect = w / h; camera.updateProjectionMatrix();
+    const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    const narrow = w / h < 1.25;
+    camera.fov = narrow ? 42 : 33;
+    camera.position.set(narrow ? 2.1 : 2.5, narrow ? 1.8 : 2.0, narrow ? 3.3 : 3.35);
+    controls.target.set(0.05, narrow ? 1.0 : 0.95, -0.2);
+    camera.updateProjectionMatrix(); controls.update();
   }
   new ResizeObserver(resize).observe(stage);
-  let visible = true;
-  new IntersectionObserver(([e]) => visible = e.isIntersecting).observe(stage);
-  renderer.setAnimationLoop((now) => {
+  let visible = true; new IntersectionObserver(([e]) => visible = e.isIntersecting).observe(stage);
+  pose(0);
+  renderer.setAnimationLoop((t) => {
     if (!visible || document.hidden) return;
-    applyAnims(now); controls.update(); renderer.render(scene, camera); labels.render(scene, camera);
+    if (!reduceMotion) pose(t);
+    controls.update(); renderer.render(scene, camera);
   });
-
-  return { build, drop };
+  return { update: update2, celebrate };
 })();
 
-// =====================================================================
-// Connexion + lecture en temps réel
-// =====================================================================
+// ---------------------------------------------------------------------
+// Connexion et lecture en direct
+// ---------------------------------------------------------------------
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getDatabase(app);
 let unsubscribe = null;
-
-$("loginBtn").addEventListener("click", () => signInWithPopup(auth, new GoogleAuthProvider())
-  .catch(e => toast("Connexion impossible : " + esc(e.code || e.message))));
+$("loginBtn").addEventListener("click", () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => toast("Connexion impossible : " + esc(e.code || e.message))));
 $("logoutBtn").addEventListener("click", () => signOut(auth));
 
 onAuthStateChanged(auth, (user) => {
@@ -885,32 +838,24 @@ onAuthStateChanged(auth, (user) => {
   ["loginView", "deniedView", "appView", "userBox", "live"].forEach(id => $(id).classList.add("hidden"));
   knownIds = null;
   if (!user) { $("loginView").classList.remove("hidden"); return; }
-  $("userBox").classList.remove("hidden");
-  $("userEmail").textContent = user.email || "";
-
+  $("userBox").classList.remove("hidden"); $("userEmail").textContent = user.email || "";
   unsubscribe = onValue(ref(db, "sms_inbox"), (snap) => {
     const val = snap.val() || {};
     const parsed = Object.entries(val).map(([id, e]) => ({ id, ...parseSms(e.raw_message, e.received_at) }));
     const d = dedupe(parsed.sort((a, b) => sortDate(a).localeCompare(sortDate(b))));
-    all = d.items.sort((a, b) => sortDate(b).localeCompare(sortDate(a)));
-    duplicates = d.duplicates;
-
-    freshIds = new Set();
-    if (knownIds) for (const tx of all) if (!knownIds.has(tx.id)) freshIds.add(tx.id);
+    all = d.items.sort((a, b) => sortDate(b).localeCompare(sortDate(a))); duplicates = d.duplicates;
+    freshIds = new Set(); if (knownIds) for (const tx of all) if (!knownIds.has(tx.id)) freshIds.add(tx.id);
     knownIds = new Set(all.map(t => t.id));
-
     $("appView").classList.remove("hidden"); $("live").classList.remove("hidden");
-    render(true);
-
-    for (const tx of all.filter(t => freshIds.has(t.id)).slice(0, 3)) {
-      const kind = tx.category === "ENTREE" ? "in" : "out";
-      toast(`<span class="${kind}">●</span> <span>Nouvelle opération : <b class="${kind}">${tx.category === "ENTREE" ? "+" : "−"}${fcfa(tx.amount)}</b> ${esc(tx.counterparty_name ? "· " + tx.counterparty_name : "")}</span>`);
-      scene3d.drop(dayKey(tx));
+    render();
+    const fresh = all.filter(t => freshIds.has(t.id));
+    if (fresh.length) {
+      const tx = fresh[0], isIn = tx.category === "ENTREE";
+      toast(`Nouvelle opération : <b class="${isIn ? "gold" : ""}">${isIn ? "+" : "−"}${fcfa(tx.amount)}</b>${tx.counterparty_name ? " · " + esc(tx.counterparty_name) : ""}`);
+      scene3d.celebrate();
     }
-  }, () => {
-    $("uidValue").textContent = user.uid;
-    $("deniedView").classList.remove("hidden");
-  });
+    $("countText").textContent = all.length ? `${all.length} opérations suivies` : "Aucune opération pour l'instant";
+  }, () => { $("uidValue").textContent = user.uid; $("deniedView").classList.remove("hidden"); });
 });
 </script>
 </body>
