@@ -2,146 +2,314 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mes SMS financiers</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12163a">
+<title>Flux · mes opérations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
 <style>
   :root {
-    --bg: #f5f5f4; --card: #ffffff; --ink: #1c1917; --muted: #78716c;
-    --line: #e7e5e4; --in: #15803d; --out: #b91c1c; --warn: #b45309; --accent: #1d4ed8;
+    --ink: #12163a;          /* fond indigo */
+    --ink-2: #1a2050;        /* panneaux */
+    --ink-3: #252c66;        /* survol, bordures fortes */
+    --line: rgba(160, 170, 255, .14);
+    --text: #eef0ff;
+    --soft: #a4aad6;
+    --in: #3fd6a0;           /* entrées : jade */
+    --out: #ff7a85;          /* sorties : corail */
+    --fee: #f6b94a;          /* frais : laiton */
+    --focus: #9db0ff;
+    --r-lg: 22px; --r-md: 14px; --r-sm: 9px;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-         background: var(--bg); color: var(--ink); font-size: 15px; }
-  header { display: flex; justify-content: space-between; align-items: center; gap: 12px;
-           padding: 14px 20px; background: var(--card); border-bottom: 1px solid var(--line); }
-  header h1 { font-size: 18px; margin: 0; }
-  main { max-width: 1100px; margin: 0 auto; padding: 20px; }
-  button { font: inherit; border: 1px solid var(--line); background: var(--card); border-radius: 8px;
-           padding: 8px 14px; cursor: pointer; }
-  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .muted { color: var(--muted); }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--text);
+    font: 500 15px/1.5 "Manrope", system-ui, sans-serif; font-feature-settings: "tnum" 1;
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(80, 96, 255, .28), transparent 60%),
+      radial-gradient(900px 500px at -10% 30%, rgba(63, 214, 160, .10), transparent 60%),
+      var(--ink);
+  }
+  h1, h2, .display { font-family: "Syne", "Manrope", sans-serif; letter-spacing: -.01em; }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   .hidden { display: none !important; }
-  .center { text-align: center; padding: 60px 20px; }
-  .filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
-  .filters input, .filters select { font: inherit; padding: 8px 10px; border: 1px solid var(--line);
-                                     border-radius: 8px; background: var(--card); }
-  .filters input { flex: 1; min-width: 200px; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
-  .card .label { font-size: 13px; color: var(--muted); }
-  .card .value { font-size: 22px; font-weight: 600; margin-top: 4px; }
-  .in { color: var(--in); } .out { color: var(--out); } .warn { color: var(--warn); }
-  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 20px; }
-  section h2 { font-size: 16px; margin: 0; padding: 14px 16px; border-bottom: 1px solid var(--line); }
-  .scroll { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); font-weight: 600; }
-  td.num, th.num { text-align: right; white-space: nowrap; }
-  tr.tx { cursor: pointer; }
-  tr.tx:hover { background: #fafaf9; }
-  tr.raw td { background: #fafaf9; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px;
-              color: var(--muted); white-space: pre-wrap; }
-  .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #f5f5f4; }
-  .badge.in { background: #dcfce7; } .badge.out { background: #fee2e2; } .badge.warn { background: #fef3c7; }
-  .live { font-size: 12px; color: var(--in); }
-  code { background: #f5f5f4; padding: 2px 6px; border-radius: 4px; }
+  .soft { color: var(--soft); }
+  .in { color: var(--in); } .out { color: var(--out); } .fee { color: var(--fee); }
+
+  /* ---------- barre du haut ---------- */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px;
+         max-width: 1240px; margin: 0 auto; padding: 18px 24px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-family: "Syne", "Manrope", sans-serif; font-weight: 800; font-size: 22px; }
+  .brand svg { width: 30px; height: 30px; }
+  .live { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--soft);
+          font-family: "Manrope", system-ui, sans-serif; font-weight: 600; }
+  .live i { width: 8px; height: 8px; border-radius: 50%; background: var(--in);
+            box-shadow: 0 0 0 0 rgba(63, 214, 160, .6); animation: pulse 2.4s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(63,214,160,.55); } 70% { box-shadow: 0 0 0 10px rgba(63,214,160,0); } 100% { box-shadow: 0 0 0 0 rgba(63,214,160,0); } }
+  .user { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+  .btn { border: 1px solid var(--line); background: rgba(255,255,255,.04); border-radius: 999px;
+         padding: 8px 16px; cursor: pointer; transition: background .2s; }
+  .btn:hover { background: rgba(255,255,255,.09); }
+  .btn.primary { background: var(--text); color: var(--ink); border-color: var(--text); font-weight: 700; padding: 12px 22px; }
+
+  main { max-width: 1240px; margin: 0 auto; padding: 0 24px 60px; }
+
+  /* ---------- héros : solde + scène 3D ---------- */
+  .hero { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 20px; align-items: stretch; }
+  .summary { display: flex; flex-direction: column; justify-content: space-between; gap: 22px; padding: 26px;
+             border-radius: var(--r-lg); background: linear-gradient(160deg, var(--ink-2), rgba(26,32,80,.55));
+             border: 1px solid var(--line); }
+  .net-label { font-size: 14px; color: var(--soft); }
+  .net { font-family: "Syne", "Manrope", sans-serif; font-weight: 800; font-size: clamp(40px, 5vw, 58px); line-height: 1; margin: 6px 0 4px; }
+  .net small { font-size: .38em; font-weight: 700; color: var(--soft); margin-left: 6px; }
+  .flows { display: grid; gap: 14px; }
+  .flow { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 4px 12px; }
+  .flow .label { font-size: 14px; color: var(--soft); display: flex; align-items: center; gap: 8px; }
+  .flow .label i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .flow .amount { font-family: "Syne", "Manrope", sans-serif; font-weight: 700; font-size: 22px; }
+  .flow .bar { grid-column: 1 / -1; height: 6px; border-radius: 6px; background: rgba(255,255,255,.06); overflow: hidden; }
+  .flow .bar span { display: block; height: 100%; border-radius: 6px; width: 0; transition: width 1s cubic-bezier(.2,.8,.2,1); }
+  .wallets { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+  .wallets li { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 12px 14px; border-radius: var(--r-md);
+                background: rgba(255,255,255,.05); border: 1px solid var(--line); }
+  .wallets .w-name { font-weight: 700; }
+  .wallets .w-val { font-family: "Syne", "Manrope", sans-serif; font-weight: 700; font-size: 19px; text-align: right; }
+  .wallets .w-when { grid-column: 1 / -1; font-size: 12.5px; color: var(--soft); }
+  .wallets li.flash { animation: fresh 2.4s ease-out; }
+  .period-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; color: var(--soft);
+                 padding-top: 16px; border-top: 1px solid var(--line); }
+  .period-head b { font-family: "Syne", "Manrope", sans-serif; font-size: 18px; }
+  .meta { display: flex; gap: 18px; font-size: 13px; color: var(--soft); flex-wrap: wrap; }
+  .meta b { color: var(--text); font-weight: 700; }
+
+  .stage { position: relative; min-height: 440px; border-radius: var(--r-lg); overflow: hidden;
+           border: 1px solid var(--line);
+           background: radial-gradient(120% 90% at 50% 0%, #283080 0%, #161b46 55%, #10133a 100%); }
+  .stage canvas { display: block; width: 100%; height: 100%; position: absolute; inset: 0; touch-action: none; }
+  .stage .legend { z-index: 3; position: absolute; left: 14px; top: 12px; display: flex; gap: 14px; font-size: 13px;
+                   color: var(--text); padding: 6px 12px; border-radius: 999px; background: rgba(14,17,48,.7); backdrop-filter: blur(6px); pointer-events: none; flex-wrap: wrap; }
+  .stage .legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; vertical-align: -1px; }
+  .stage .hint { position: absolute; right: 18px; bottom: 14px; font-size: 12.5px; color: var(--soft); pointer-events: none; }
+  .stage .scale { z-index: 3; padding: 4px 10px; border-radius: 999px; background: rgba(14,17,48,.6); color: var(--text) !important; position: absolute; left: 18px; bottom: 14px; font-size: 12.5px; color: var(--soft); pointer-events: none; }
+  .tip { position: absolute; pointer-events: none; z-index: 10; min-width: 180px; padding: 12px 14px; border-radius: var(--r-md);
+         background: rgba(14, 17, 48, .92); border: 1px solid var(--line); backdrop-filter: blur(8px);
+         font-size: 13.5px; transform: translate(-50%, calc(-100% - 14px)); transition: opacity .12s; }
+  .tip h3 { margin: 0 0 6px; font: 700 14px "Syne", "Manrope", sans-serif; }
+  .tip div { display: flex; justify-content: space-between; gap: 16px; }
+  .daylabel { font-size: 11px; color: var(--soft); white-space: nowrap; pointer-events: none; }
+  .nogl { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 30px; color: var(--soft); }
+
+  /* ---------- filtres ---------- */
+  .filters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 26px 0 18px; }
+  .chips { display: flex; gap: 6px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.04); border: 1px solid var(--line); }
+  .chip { border: 0; background: transparent; padding: 7px 14px; border-radius: 999px; cursor: pointer; color: var(--soft); font-weight: 600; font-size: 14px; }
+  .chip[aria-pressed="true"] { background: var(--text); color: var(--ink); }
+  .search { flex: 1; min-width: 220px; display: flex; align-items: center; gap: 8px; padding: 0 14px;
+            border-radius: 999px; background: rgba(255,255,255,.04); border: 1px solid var(--line); }
+  .search input { flex: 1; border: 0; background: transparent; padding: 10px 0; outline: none; }
+  .search input::placeholder { color: var(--soft); }
+  .dayfilter { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; padding: 6px 8px 6px 14px;
+               border-radius: 999px; background: rgba(157, 176, 255, .14); border: 1px solid rgba(157,176,255,.35); }
+  .dayfilter button { border: 0; background: rgba(255,255,255,.1); border-radius: 50%; width: 22px; height: 22px; cursor: pointer; line-height: 1; }
+
+  /* ---------- colonnes ---------- */
+  .cols { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; align-items: start; }
+  .panel { border-radius: var(--r-lg); background: rgba(26, 32, 80, .55); border: 1px solid var(--line); }
+  .panel > h2 { font-size: 18px; margin: 0; padding: 20px 22px 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .panel > h2 span { font: 500 13px "Manrope", system-ui, sans-serif; color: var(--soft); }
+
+  .tx { list-style: none; margin: 0; padding: 0 10px 10px; }
+  .tx li { border-radius: var(--r-md); }
+  .tx li + li { margin-top: 2px; }
+  .tx .row { width: 100%; display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center;
+             padding: 12px; border: 0; background: transparent; border-radius: var(--r-md); text-align: left; cursor: pointer; }
+  .tx .row:hover { background: rgba(255,255,255,.04); }
+  .tx .ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-family: "Syne", "Manrope", sans-serif; }
+  .tx .ico.in { background: rgba(63,214,160,.14); } .tx .ico.out { background: rgba(255,122,133,.14); }
+  .tx .ico.warn { background: rgba(246,185,74,.14); color: var(--fee); }
+  .tx .who { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tx .sub { font-size: 13px; color: var(--soft); }
+  .tx .amt { text-align: right; font-family: "Syne", "Manrope", sans-serif; font-weight: 700; font-size: 17px; white-space: nowrap; }
+  .tx .amt small { display: block; font: 500 12px "Manrope", system-ui, sans-serif; color: var(--soft); }
+  .tx .raw { margin: 0 12px 12px 64px; padding: 12px 14px; border-radius: var(--r-sm); background: rgba(0,0,0,.18);
+             font-size: 13px; color: var(--soft); line-height: 1.55; }
+  .tx .raw dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; margin: 10px 0 0; color: var(--text); }
+  .tx .raw dt { color: var(--soft); }
+  .tx .raw dd { margin: 0; }
+  .tx li.fresh { animation: fresh 2.4s ease-out; }
+  @keyframes fresh { 0% { background: rgba(157,176,255,.25); } 100% { background: transparent; } }
+  .empty { padding: 26px 22px 30px; color: var(--soft); }
+  .more { display: block; margin: 0 auto 16px; }
+
+  .people { list-style: none; margin: 0; padding: 0 22px 18px; display: grid; gap: 14px; }
+  .people li { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; }
+  .people .name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .people .nums { font-size: 13px; text-align: right; white-space: nowrap; }
+  .people .track { grid-column: 1 / -1; display: flex; height: 8px; border-radius: 8px; overflow: hidden; background: rgba(255,255,255,.05); }
+  .people .track span:first-child { background: var(--in); } .people .track span:last-child { background: var(--out); }
+  .people .sub { font-size: 12.5px; color: var(--soft); }
+  .side { display: grid; gap: 20px; }
+  .balances { list-style: none; margin: 0; padding: 0 22px 18px; display: grid; gap: 12px; }
+  .balances li { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .balances .v { font-family: "Syne", "Manrope", sans-serif; font-weight: 700; font-size: 18px; }
+
+  /* ---------- connexion / refus ---------- */
+  .gate { min-height: 72vh; display: grid; place-items: center; text-align: center; padding: 20px; }
+  .gate .card { max-width: 440px; padding: 40px 30px; border-radius: 28px; background: rgba(26,32,80,.6); border: 1px solid var(--line); }
+  .gate h1 { font-size: 34px; margin: 18px 0 8px; }
+  .gate p { color: var(--soft); margin: 0 0 24px; }
+  .gate code { display: inline-block; background: rgba(0,0,0,.25); padding: 6px 10px; border-radius: 8px; color: var(--text); word-break: break-all; }
+
+  /* ---------- notification ---------- */
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 140%); z-index: 20;
+           display: flex; gap: 12px; align-items: center; padding: 14px 18px; border-radius: 16px;
+           background: rgba(20, 24, 64, .96); border: 1px solid var(--line); box-shadow: 0 20px 50px rgba(0,0,0,.35);
+           transition: transform .45s cubic-bezier(.2,.9,.2,1); max-width: calc(100vw - 32px); }
+  .toast.show { transform: translate(-50%, 0); }
+  .toast b { font-family: "Syne", "Manrope", sans-serif; }
+
+  @media (max-width: 900px) {
+    .hero, .cols { grid-template-columns: 1fr; }
+    .stage { min-height: 360px; }
+    .top, main { padding-left: 16px; padding-right: 16px; }
+    #userEmail, .stage .hint { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
 </style>
 </head>
 <body>
 
-<header>
-  <h1>Mes SMS financiers <span id="live" class="live hidden">● en direct</span></h1>
-  <div id="userBox" class="hidden">
-    <span id="userEmail" class="muted"></span>
-    <button id="logoutBtn">Se déconnecter</button>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <ellipse cx="16" cy="22" rx="11" ry="4.2" fill="#ff7a85"/>
+      <rect x="5" y="16" width="22" height="6" fill="#ff7a85"/>
+      <ellipse cx="16" cy="16" rx="11" ry="4.2" fill="#ffa3ab"/>
+      <ellipse cx="16" cy="12" rx="11" ry="4.2" fill="#3fd6a0"/>
+      <rect x="5" y="6" width="22" height="6" fill="#3fd6a0"/>
+      <ellipse cx="16" cy="6" rx="11" ry="4.2" fill="#8ef0c9"/>
+    </svg>
+    Flux
+    <span id="live" class="live hidden"><i></i>en direct</span>
+  </div>
+  <div id="userBox" class="user hidden">
+    <span id="userEmail" class="soft"></span>
+    <button id="logoutBtn" class="btn">Se déconnecter</button>
   </div>
 </header>
 
 <main>
-  <div id="loginView" class="center hidden">
-    <p>Connecte-toi avec ton compte Google pour voir tes opérations.</p>
-    <button id="loginBtn" class="primary">Se connecter avec Google</button>
-  </div>
+  <section id="loginView" class="gate hidden">
+    <div class="card">
+      <svg viewBox="0 0 32 32" width="56" height="56" aria-hidden="true">
+        <ellipse cx="16" cy="22" rx="11" ry="4.2" fill="#ff7a85"/><rect x="5" y="16" width="22" height="6" fill="#ff7a85"/>
+        <ellipse cx="16" cy="16" rx="11" ry="4.2" fill="#ffa3ab"/><ellipse cx="16" cy="12" rx="11" ry="4.2" fill="#3fd6a0"/>
+        <rect x="5" y="6" width="22" height="6" fill="#3fd6a0"/><ellipse cx="16" cy="6" rx="11" ry="4.2" fill="#8ef0c9"/>
+      </svg>
+      <h1>Ton argent, en piles</h1>
+      <p>Chaque SMS Orange Money ou Ecobank devient une pièce : ce qui entre, ce qui sort, en direct.</p>
+      <button id="loginBtn" class="btn primary">Se connecter avec Google</button>
+    </div>
+  </section>
 
-  <div id="deniedView" class="center hidden">
-    <p><strong>Accès refusé par les règles Firebase.</strong></p>
-    <p>Ton identifiant (UID) est :</p>
-    <p><code id="uidValue"></code></p>
-    <p class="muted">Copie-le dans les règles de la base (<code>VOTRE_UID</code>), publie-les, puis recharge la page.</p>
-  </div>
+  <section id="deniedView" class="gate hidden">
+    <div class="card">
+      <h1>Accès refusé</h1>
+      <p>Les règles Firebase ne reconnaissent pas ce compte. Ajoute cet identifiant dans la règle de lecture, publie, puis recharge la page.</p>
+      <code id="uidValue"></code>
+    </div>
+  </section>
 
   <div id="appView" class="hidden">
+    <section class="hero">
+      <div class="summary">
+        <div>
+          <div class="net-label">Mes soldes maintenant</div>
+          <div class="net display" id="balTotal">—</div>
+          <ul class="wallets" id="wallets"></ul>
+        </div>
+        <div class="flows">
+          <div class="period-head"><span id="netLabel">30 derniers jours</span><b id="net">0 F</b></div>
+          <div class="flow">
+            <span class="label"><i style="background:var(--in)"></i>Entrées</span>
+            <span class="amount in" id="sumIn">0 F</span>
+            <div class="bar"><span id="barIn" style="background:var(--in)"></span></div>
+          </div>
+          <div class="flow">
+            <span class="label"><i style="background:var(--out)"></i>Dépenses</span>
+            <span class="amount out" id="sumOut">0 F</span>
+            <div class="bar"><span id="barOut" style="background:var(--out)"></span></div>
+          </div>
+          <div class="flow">
+            <span class="label"><i style="background:var(--fee)"></i>Frais et taxes</span>
+            <span class="amount fee" id="sumFees">0 F</span>
+            <div class="bar"><span id="barFees" style="background:var(--fee)"></span></div>
+          </div>
+          <div class="meta"><span><b id="count">0</b> opérations</span><span><b id="toCheck">0</b> à vérifier</span><span id="dupInfo"></span></div>
+        </div>
+      </div>
+
+      <div class="stage" id="stage" aria-label="Piles de pièces : entrées et dépenses par jour">
+        <div class="legend"><span><i style="background:var(--in)"></i>Entrées</span><span><i style="background:var(--out)"></i>Dépenses</span></div>
+        <div class="scale" id="scaleInfo"></div>
+        <div class="hint">Glisse pour tourner · pince pour zoomer · touche une pile</div>
+        <div class="tip hidden" id="tip"></div>
+      </div>
+    </section>
+
     <div class="filters">
-      <input id="search" type="search" placeholder="Rechercher un nom, un numéro, un montant, une référence…">
-      <select id="period">
-        <option value="all">Toute la période</option>
-        <option value="month">Ce mois-ci</option>
-        <option value="30">30 derniers jours</option>
-        <option value="7">7 derniers jours</option>
-      </select>
-      <select id="category">
-        <option value="all">Toutes les opérations</option>
-        <option value="ENTREE">Entrées</option>
-        <option value="DEPENSE">Dépenses</option>
-        <option value="A_VERIFIER">À vérifier</option>
-      </select>
+      <div class="chips" role="group" aria-label="Période">
+        <button class="chip" data-period="7" aria-pressed="false">7 jours</button>
+        <button class="chip" data-period="30" aria-pressed="true">30 jours</button>
+        <button class="chip" data-period="month" aria-pressed="false">Ce mois</button>
+        <button class="chip" data-period="all" aria-pressed="false">Tout</button>
+      </div>
+      <div class="chips" role="group" aria-label="Type">
+        <button class="chip" data-cat="all" aria-pressed="true">Tout</button>
+        <button class="chip" data-cat="ENTREE" aria-pressed="false">Entrées</button>
+        <button class="chip" data-cat="DEPENSE" aria-pressed="false">Dépenses</button>
+        <button class="chip" data-cat="A_VERIFIER" aria-pressed="false">À vérifier</button>
+      </div>
+      <label class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search" type="search" placeholder="Nom, numéro, montant, référence">
+      </label>
+      <span id="dayFilter" class="dayfilter hidden"><span id="dayFilterText"></span><button id="dayClear" aria-label="Retirer le filtre du jour">×</button></span>
     </div>
 
-    <div class="cards">
-      <div class="card"><div class="label">Entrées</div><div id="sumIn" class="value in">0</div></div>
-      <div class="card"><div class="label">Dépenses (montants)</div><div id="sumOut" class="value out">0</div></div>
-      <div class="card"><div class="label">Frais + taxes</div><div id="sumFees" class="value">0</div></div>
-      <div class="card"><div class="label">Solde net de la période</div><div id="net" class="value">0</div></div>
-      <div class="card"><div class="label">Opérations</div><div id="count" class="value">0</div></div>
-      <div class="card"><div class="label">À vérifier</div><div id="toCheck" class="value warn">0</div></div>
+    <div class="cols">
+      <section class="panel">
+        <h2>Opérations <span id="listInfo"></span></h2>
+        <ul class="tx" id="txList"></ul>
+        <button class="btn more hidden" id="moreBtn">Afficher plus</button>
+      </section>
+      <div class="side">
+        <section class="panel">
+          <h2>Avec qui <span>reçu / envoyé</span></h2>
+          <ul class="people" id="people"></ul>
+        </section>
+      </div>
     </div>
-
-    <section>
-      <h2>Opérations <span id="dupInfo" class="muted" style="font-weight:400;font-size:13px"></span></h2>
-      <div class="scroll">
-        <table>
-          <thead><tr>
-            <th>Date</th><th>Sens</th><th>Opération</th><th>Correspondant</th>
-            <th class="num">Montant</th><th class="num">Frais + taxe</th><th class="num">Solde après</th><th>Source</th>
-          </tr></thead>
-          <tbody id="txBody"></tbody>
-        </table>
-      </div>
-      <p class="muted" style="padding:0 16px 12px;font-size:13px">Touche une ligne pour voir le SMS d'origine.</p>
-    </section>
-
-    <section>
-      <h2>Par correspondant</h2>
-      <div class="scroll">
-        <table>
-          <thead><tr>
-            <th>Correspondant</th><th>Numéro</th><th class="num">Opérations</th>
-            <th class="num">Reçu de lui</th><th class="num">Envoyé / payé</th>
-          </tr></thead>
-          <tbody id="cpBody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section>
-      <h2>Derniers soldes connus</h2>
-      <div class="scroll">
-        <table>
-          <thead><tr><th>Source</th><th>Compte</th><th class="num">Solde</th><th>Au</th></tr></thead>
-          <tbody id="balBody"></tbody>
-        </table>
-      </div>
-    </section>
   </div>
 </main>
 
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <script type="module">
-// ======================================================================
-// 1. CONFIGURATION FIREBASE
-// Remplace cet objet par celui de la console :
-// Project settings > General > Your apps > Web app > SDK setup and configuration > Config
-// ======================================================================
+// =====================================================================
+// Configuration Firebase (app web "dashboard")
+// =====================================================================
 const firebaseConfig = {
   apiKey: "AIzaSyDOWOSDZ1rZrFz1QAClIl-S0ZJ95XlpOMc",
   authDomain: "modapp-d8bb6.firebaseapp.com",
@@ -156,6 +324,10 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebas
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 
 // PARSER START
 // Analyse d'un SMS financier. Ne devine jamais une valeur absente : null si non trouvé.
@@ -277,142 +449,467 @@ function dedupe(list) {
 }
 // PARSER END
 
-// ======================================================================
-// 2. AFFICHAGE
-// ======================================================================
+// =====================================================================
+// Outils d'affichage
+// =====================================================================
 const $ = (id) => document.getElementById(id);
-const fmt = (v) => v == null ? "" : new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(v);
-const fcfa = (v) => v == null ? "" : fmt(v) + " F";
+const nf = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
+const fcfa = (v) => v == null ? "" : nf.format(v) + " F";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const sortDate = (tx) => tx.tx_date || tx.received_at || "";
-function showDate(tx) {
-  const d = sortDate(tx);
-  if (!d) return '<span class="muted">inconnue</span>';
+const dayKey = (tx) => sortDate(tx).slice(0, 10);
+const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+function prettyDay(key) { const [y, m, d] = key.split("-"); return `${+d} ${MOIS[+m - 1]}`; }
+function prettyDate(tx) {
+  const d = sortDate(tx); if (!d) return "date inconnue";
   const [day, time] = d.split("T");
-  const [y, mo, dd] = day.split("-");
-  return `${dd}/${mo}/${y}${time ? " " + time.slice(0, 5) : ""}` + (tx.tx_date ? "" : ' <span class="muted">(réception)</span>');
+  return prettyDay(day) + (time ? " · " + time.slice(0, 5) : "") + (tx.tx_date ? "" : " (réception)");
+}
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function animateNumber(el, to, suffix = " F", signed = false) {
+  const from = Number(el.dataset.v || 0); el.dataset.v = to;
+  const show = (v) => el.innerHTML = (signed && v > 0 ? "+" : "") + nf.format(Math.round(v)) + (el.id === "balTotal" ? "<small>F</small>" : suffix);
+  if (reduceMotion || from === to) { show(to); return; }
+  const t0 = performance.now(), dur = 900;
+  const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); show(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
 }
 
-let all = [];
-let duplicates = 0;
-
-function inPeriod(tx, period) {
-  if (period === "all") return true;
-  const d = sortDate(tx);
-  if (!d) return false;
-  const date = new Date(d);
-  const now = new Date();
-  if (period === "month") return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
-  return (now - date) / 864e5 <= Number(period);
+let toastTimer;
+function toast(html) {
+  const t = $("toast"); t.innerHTML = html; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 4200);
 }
 
-function render() {
-  const q = $("search").value.trim().toLowerCase();
-  const period = $("period").value;
-  const cat = $("category").value;
-  const list = all.filter(tx =>
-    inPeriod(tx, period) &&
-    (cat === "all" || tx.category === cat) &&
+// =====================================================================
+// État et filtres
+// =====================================================================
+let all = [], duplicates = 0, knownIds = null, freshIds = new Set();
+const PAGE = matchMedia("(max-width: 900px)").matches ? 15 : 40;
+const state = { period: "30", cat: "all", q: "", day: null, limit: PAGE };
+
+function inPeriod(tx) {
+  if (state.period === "all") return true;
+  const d = sortDate(tx); if (!d) return false;
+  const date = new Date(d), now = new Date();
+  if (state.period === "month") return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
+  return (now - date) / 864e5 <= Number(state.period);
+}
+function periodList() { return all.filter(inPeriod); }
+function filtered() {
+  const q = state.q.toLowerCase();
+  return periodList().filter(tx =>
+    (state.cat === "all" || tx.category === state.cat) &&
+    (!state.day || dayKey(tx) === state.day) &&
     (!q || [tx.counterparty_name, tx.counterparty_number, tx.merchant, tx.reference, tx.amount, tx.raw_message]
-            .some(v => String(v ?? "").toLowerCase().includes(q)))
-  );
+      .some(v => String(v ?? "").toLowerCase().includes(q))));
+}
 
+document.querySelectorAll("[data-period]").forEach(b => b.addEventListener("click", () => {
+  state.period = b.dataset.period; state.day = null; state.limit = PAGE;
+  document.querySelectorAll("[data-period]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  render(true);
+}));
+document.querySelectorAll("[data-cat]").forEach(b => b.addEventListener("click", () => {
+  state.cat = b.dataset.cat; state.limit = PAGE;
+  document.querySelectorAll("[data-cat]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  render(false);
+}));
+$("search").addEventListener("input", (e) => { state.q = e.target.value.trim(); state.limit = PAGE; render(false); });
+$("dayClear").addEventListener("click", () => { state.day = null; render(false); });
+$("moreBtn").addEventListener("click", () => { state.limit += PAGE; render(false); });
+
+// =====================================================================
+// Rendu des panneaux
+// =====================================================================
+const PERIOD_LABEL = { "7": "7 derniers jours", "30": "30 derniers jours", month: "ce mois-ci", all: "toute la période" };
+
+function render(rebuildScene) {
+  const period = periodList();
   let sIn = 0, sOut = 0, sFees = 0, check = 0;
-  for (const tx of list) {
+  for (const tx of period) {
     if (tx.category === "ENTREE") sIn += tx.amount || 0;
     if (tx.category === "DEPENSE") sOut += tx.amount || 0;
     sFees += (tx.fees || 0) + (tx.tax || 0);
     if (tx.category === "A_VERIFIER") check++;
   }
-  $("sumIn").textContent = fcfa(sIn);
-  $("sumOut").textContent = fcfa(sOut);
-  $("sumFees").textContent = fcfa(sFees);
   const net = sIn - sOut - sFees;
-  $("net").textContent = (net > 0 ? "+" : "") + fcfa(net);
-  $("net").className = "value " + (net >= 0 ? "in" : "out");
-  $("count").textContent = list.length;
+  $("netLabel").textContent = "Net, " + PERIOD_LABEL[state.period];
+  animateNumber($("net"), net, " F", true);
+  $("net").className = net >= 0 ? "in" : "out";
+  renderWallets();
+  animateNumber($("sumIn"), sIn); animateNumber($("sumOut"), sOut); animateNumber($("sumFees"), sFees);
+  const maxFlow = Math.max(sIn, sOut, sFees, 1);
+  $("barIn").style.width = (sIn / maxFlow * 100) + "%";
+  $("barOut").style.width = (sOut / maxFlow * 100) + "%";
+  $("barFees").style.width = (sFees / maxFlow * 100) + "%";
+  $("count").textContent = period.length;
   $("toCheck").textContent = check;
-  $("dupInfo").textContent = duplicates ? `· ${duplicates} doublon(s) ignoré(s)` : "";
+  $("dupInfo").textContent = duplicates ? `${duplicates} doublon(s) ignoré(s)` : "";
 
-  $("txBody").innerHTML = list.map((tx, i) => {
-    const sens = tx.category === "ENTREE" ? '<span class="badge in">Entrée</span>'
-               : tx.category === "DEPENSE" ? '<span class="badge out">Sortie</span>'
-               : '<span class="badge warn">À vérifier</span>';
-    const who = [tx.counterparty_name, tx.counterparty_number].filter(Boolean).join(" · ") || (tx.account ? "Compte " + tx.account : "");
-    const ft = (tx.fees == null && tx.tax == null) ? "" : fcfa((tx.fees || 0) + (tx.tax || 0));
-    const cls = tx.category === "ENTREE" ? "in" : tx.category === "DEPENSE" ? "out" : "";
-    return `<tr class="tx" data-i="${i}">
-      <td>${showDate(tx)}</td><td>${sens}</td><td>${esc(tx.operation_type || "")}</td><td>${esc(who)}</td>
-      <td class="num ${cls}">${fcfa(tx.amount)}</td><td class="num">${ft}</td>
-      <td class="num">${fcfa(tx.balance_after)}</td><td>${esc(tx.provider || "")}</td></tr>
-      <tr class="raw hidden" id="raw-${i}"><td colspan="8">${esc(tx.raw_message)}${tx.reference ? "\nRéf. " + esc(tx.reference) : ""}</td></tr>`;
-  }).join("") || '<tr><td colspan="8" class="muted">Aucune opération pour ces critères.</td></tr>';
+  // filtre du jour
+  $("dayFilter").classList.toggle("hidden", !state.day);
+  if (state.day) $("dayFilterText").textContent = "Jour : " + prettyDay(state.day);
 
-  document.querySelectorAll("tr.tx").forEach(row =>
-    row.addEventListener("click", () => $("raw-" + row.dataset.i).classList.toggle("hidden")));
+  // liste
+  const list = filtered();
+  $("listInfo").textContent = list.length + (list.length > 1 ? " opérations" : " opération");
+  $("txList").innerHTML = list.slice(0, state.limit).map((tx, i) => {
+    const kind = tx.category === "ENTREE" ? "in" : tx.category === "DEPENSE" ? "out" : "warn";
+    const sign = kind === "in" ? "+" : kind === "out" ? "−" : "";
+    const who = tx.counterparty_name || (tx.account ? "Compte " + tx.account : tx.operation_type || "Opération à vérifier");
+    const sub = [tx.operation_type, tx.counterparty_number, prettyDate(tx)].filter(Boolean).join(" · ");
+    const ft = (tx.fees || 0) + (tx.tax || 0);
+    const initial = esc((who.match(/[A-Za-zÀ-ÿ0-9]/) || ["?"])[0].toUpperCase());
+    const details = [
+      ["Fournisseur", tx.provider], ["Montant", fcfa(tx.amount)], ["Frais", fcfa(tx.fees)], ["Taxe", fcfa(tx.tax)],
+      ["Total débité", fcfa(tx.total_debited)], ["Solde après", fcfa(tx.balance_after)], ["Référence", tx.reference],
+      ["Reçu le", tx.received_at ? tx.received_at.replace("T", " ") : null]
+    ].filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
+    return `<li class="${freshIds.has(tx.id) ? "fresh" : ""}">
+      <button class="row" aria-expanded="false" data-i="${i}">
+        <span class="ico ${kind} ${kind}">${initial}</span>
+        <span><span class="who" style="display:block">${esc(who)}</span><span class="sub">${esc(sub)}</span></span>
+        <span class="amt ${kind}">${tx.amount == null ? "?" : sign + fcfa(tx.amount)}${ft ? `<small>frais ${fcfa(ft)}</small>` : ""}</span>
+      </button>
+      <div class="raw hidden" id="raw-${i}">${esc(tx.raw_message)}<dl>${details}</dl></div>
+    </li>`;
+  }).join("") || `<li class="empty">Aucune opération ne correspond. Élargis la période ou efface la recherche.</li>`;
+  $("moreBtn").classList.toggle("hidden", list.length <= state.limit);
+  document.querySelectorAll(".tx .row").forEach(b => b.addEventListener("click", () => {
+    const open = b.getAttribute("aria-expanded") === "true";
+    b.setAttribute("aria-expanded", !open); $("raw-" + b.dataset.i).classList.toggle("hidden", open);
+  }));
 
-  // Par correspondant
+  // correspondants (sur la période)
   const cp = new Map();
-  for (const tx of list) {
+  for (const tx of period) {
     if (!tx.counterparty_name && !tx.counterparty_number) continue;
     const key = tx.counterparty_number || tx.counterparty_name.toUpperCase();
     const e = cp.get(key) || { name: tx.counterparty_name, number: tx.counterparty_number, n: 0, recu: 0, envoye: 0 };
-    e.n++;
-    if (tx.category === "ENTREE") e.recu += tx.amount || 0;
-    if (tx.category === "DEPENSE") e.envoye += tx.amount || 0;
+    e.n++; if (tx.category === "ENTREE") e.recu += tx.amount || 0; if (tx.category === "DEPENSE") e.envoye += tx.amount || 0;
     cp.set(key, e);
   }
-  $("cpBody").innerHTML = [...cp.values()].sort((a, b) => (b.recu + b.envoye) - (a.recu + a.envoye))
-    .map(e => `<tr><td>${esc(e.name || "")}</td><td>${esc(e.number || "")}</td><td class="num">${e.n}</td>
-      <td class="num in">${e.recu ? fcfa(e.recu) : ""}</td><td class="num out">${e.envoye ? fcfa(e.envoye) : ""}</td></tr>`)
-    .join("") || '<tr><td colspan="5" class="muted">Aucun correspondant identifié.</td></tr>';
+  const people = [...cp.values()].sort((a, b) => (b.recu + b.envoye) - (a.recu + a.envoye)).slice(0, 8);
+  const maxP = Math.max(1, ...people.map(p => p.recu + p.envoye));
+  $("people").innerHTML = people.map(p => `<li>
+      <span><span class="name" style="display:block">${esc(p.name || p.number)}</span><span class="sub">${esc(p.number || "")} · ${p.n} op.</span></span>
+      <span class="nums">${p.recu ? `<span class="in">+${fcfa(p.recu)}</span><br>` : ""}${p.envoye ? `<span class="out">−${fcfa(p.envoye)}</span>` : ""}</span>
+      <span class="track" style="width:${Math.max(6, (p.recu + p.envoye) / maxP * 100)}%"><span style="flex:${p.recu}"></span><span style="flex:${p.envoye}"></span></span>
+    </li>`).join("") || `<li class="soft">Personne d'identifié sur cette période.</li>`;
 
-  // Derniers soldes (sur toutes les données, pas seulement le filtre)
-  const bal = new Map();
-  for (const tx of [...all].sort((a, b) => sortDate(a).localeCompare(sortDate(b)))) {
-    if (tx.balance_after == null) continue;
-    bal.set((tx.provider || "?") + "|" + (tx.account || ""), tx);
-  }
-  $("balBody").innerHTML = [...bal.values()].map(tx =>
-    `<tr><td>${esc(tx.provider || "Non identifié")}</td><td>${esc(tx.account || "")}</td>
-     <td class="num">${fcfa(tx.balance_after)}</td><td>${showDate(tx)}</td></tr>`).join("")
-    || '<tr><td colspan="4" class="muted">Aucun solde trouvé.</td></tr>';
+  if (rebuildScene) scene3d.build(period);
 }
 
-["search", "period", "category"].forEach(id => $(id).addEventListener("input", render));
 
-// ======================================================================
-// 3. CONNEXION + LECTURE EN TEMPS RÉEL
-// ======================================================================
+// ---------------------------------------------------------------------
+// Soldes à l'instant T : dernier solde lu pour chaque portefeuille / compte
+// ---------------------------------------------------------------------
+function walletOf(tx) {
+  if (tx.account) return { key: "bank|" + tx.account, name: tx.provider || "Banque", detail: "Compte " + tx.account };
+  if (tx.provider === "Orange Money" || (tx.reference && /^[A-Z]{2}\d{6}\./.test(tx.reference)))
+    return { key: "mobile", name: "Mobile money", detail: null };
+  return null;
+}
+function ago(iso) {
+  if (!iso) return "";
+  const min = Math.round((Date.now() - new Date(iso)) / 6e4);
+  if (min < 1) return "à l'instant";
+  if (min < 60) return `il y a ${min} min`;
+  const h = Math.round(min / 60); if (h < 24) return `il y a ${h} h`;
+  const d = Math.round(h / 24); return d === 1 ? "hier" : `il y a ${d} jours`;
+}
+let lastWallets = new Map();
+function renderWallets() {
+  const w = new Map();
+  for (const tx of [...all].sort((a, b) => sortDate(a).localeCompare(sortDate(b)))) {
+    const k = walletOf(tx); if (!k) continue;
+    const cur = w.get(k.key) || { ...k, orange: false };
+    if (tx.provider === "Orange Money") cur.orange = true;
+    if (tx.balance_after != null) { cur.balance = tx.balance_after; cur.tx = tx; }
+    w.set(k.key, cur);
+  }
+  const items = [...w.values()].filter(x => x.balance != null);
+  const total = items.reduce((s, x) => s + x.balance, 0);
+  if (items.length) animateNumber($("balTotal"), total); else $("balTotal").textContent = "—";
+  $("wallets").innerHTML = items.map(x => {
+    const name = x.key === "mobile" && x.orange ? "Orange Money" : x.name;
+    const changed = lastWallets.size && lastWallets.get(x.key) !== x.balance;
+    const when = sortDate(x.tx);
+    return `<li class="${changed ? "flash" : ""}"><span class="w-name">${esc(name)}</span><span class="w-val">${fcfa(x.balance)}</span>
+      <span class="w-when" data-when="${esc(when)}">${esc(x.detail ? x.detail + " · " : "")}mis à jour ${esc(ago(when))}</span></li>`;
+  }).join("") || `<li><span class="soft">Aucun solde lu pour l'instant. Il apparaîtra au prochain SMS financier.</span></li>`;
+  lastWallets = new Map(items.map(x => [x.key, x.balance]));
+}
+setInterval(() => document.querySelectorAll(".w-when").forEach(el => {
+  const prefix = el.textContent.split("mis à jour")[0];
+  el.textContent = prefix + "mis à jour " + ago(el.dataset.when);
+}), 30000);
+
+// =====================================================================
+// Scène 3D : une pile de pièces par jour (jade = entrées, corail = dépenses)
+// =====================================================================
+const scene3d = (() => {
+  const stage = $("stage"), tip = $("tip");
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+  } catch (e) {
+    stage.insertAdjacentHTML("beforeend", `<div class="nogl">La vue 3D n'est pas disponible sur cet appareil. Les chiffres et la liste restent à jour.</div>`);
+    return { build() {}, drop() {} };
+  }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  stage.prepend(renderer.domElement);
+
+  const labels = new CSS2DRenderer();
+  labels.domElement.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:2";
+  stage.appendChild(labels.domElement);
+
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+  scene.fog = new THREE.Fog(0x161b46, 40, 90);
+
+  const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 200);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.08;
+  controls.minPolarAngle = 0.25; controls.maxPolarAngle = 1.35;
+  controls.enablePan = false; controls.minDistance = 6; controls.maxDistance = 60;
+  controls.autoRotate = !reduceMotion; controls.autoRotateSpeed = 0.35;
+  renderer.domElement.addEventListener("pointerdown", () => controls.autoRotate = false);
+
+  // lumière
+  scene.add(new THREE.HemisphereLight(0xbfc8ff, 0x1a1f50, 0.55));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+  sun.position.set(8, 16, 10); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.radius = 4;
+  scene.add(sun);
+  const rim = new THREE.DirectionalLight(0x7f8cff, 1.1); rim.position.set(-10, 6, -12); scene.add(rim);
+
+  // sol
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 64),
+    new THREE.MeshStandardMaterial({ color: 0x1b2155, roughness: 0.55, metalness: 0.2 }));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  const grid = new THREE.GridHelper(120, 120, 0x3a4290, 0x262c6a);
+  grid.material.transparent = true; grid.material.opacity = 0.35; grid.position.y = 0.002; scene.add(grid);
+
+  // pièce : cylindre biseauté (corps + deux faces)
+  const COIN_H = 0.11, COIN_R = 0.42;
+  const coinGeo = new THREE.CylinderGeometry(COIN_R, COIN_R, COIN_H * 0.92, 48, 1);
+  const matIn = new THREE.MeshPhysicalMaterial({ color: 0x3fd6a0, metalness: 0.85, roughness: 0.28, clearcoat: 0.6, clearcoatRoughness: 0.2 });
+  const matOut = new THREE.MeshPhysicalMaterial({ color: 0xff7a85, metalness: 0.85, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.2 });
+  const matHi = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.6, roughness: 0.2, emissive: 0x9db0ff, emissiveIntensity: 0.35 });
+
+  let group = null, meshes = [], days = [], unit = 1, anims = [];
+  const dummy = new THREE.Object3D();
+
+  function niceUnit(maxDay) {
+    const target = maxDay / 40; if (target <= 0) return 1;
+    const p = Math.pow(10, Math.floor(Math.log10(target)));
+    for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= target) return m * p;
+    return 10 * p;
+  }
+
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const JOURS = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."];
+
+  // Un calendrier : une case par jour (lundi à dimanche), au plus 6 semaines
+  function buckets(list) {
+    const map = new Map();
+    for (const tx of list) {
+      const k = dayKey(tx); if (!k) continue;
+      const b = map.get(k) || { in: 0, out: 0, n: 0 };
+      if (tx.category === "ENTREE") b.in += tx.amount || 0;
+      if (tx.category === "DEPENSE") b.out += (tx.amount || 0) + (tx.fees || 0) + (tx.tax || 0);
+      b.n++; map.set(k, b);
+    }
+    const end = new Date(); end.setHours(12, 0, 0, 0);
+    const span = state.period === "7" ? 7 : 42;
+    const first = new Date(end); first.setDate(first.getDate() - span + 1);
+    const keys = [...map.keys()].sort();
+    if (state.period !== "7" && keys.length && keys[0] > iso(first)) { const f = new Date(keys[0] + "T12:00"); if (f > first) first.setTime(f.getTime()); }
+    if (state.period === "month") first.setDate(1);
+    const start = new Date(first); start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+    const out = [];
+    for (let d = new Date(start), i = 0; d <= end; d.setDate(d.getDate() + 1), i++) {
+      const k = iso(d), v = map.get(k) || { in: 0, out: 0, n: 0 };
+      out.push({ key: k, col: i % 7, row: Math.floor(i / 7), inRange: d >= first, today: k === iso(end), ...v });
+    }
+    return out;
+  }
+
+  function build(list) {
+    if (group) { scene.remove(group); group.traverse(o => { if (o.isCSS2DObject) o.element.remove(); }); }
+    group = new THREE.Group(); scene.add(group); meshes = []; anims = [];
+    days = buckets(list);
+    const maxDay = Math.max(1, ...days.map(d => Math.max(d.in, d.out)));
+    unit = niceUnit(maxDay);
+    const rows = Math.max(1, ...days.map(d => d.row + 1));
+    const cell = 2.3, width = 6 * cell, depth = (rows - 1) * cell;
+    $("scaleInfo").textContent = days.some(d => d.n) ? `1 pièce ≈ ${nf.format(unit)} F · une case par jour` : "";
+
+    const tileGeo = new THREE.BoxGeometry(cell * 0.92, 0.06, cell * 0.92);
+    const tileMat = new THREE.MeshStandardMaterial({ color: 0x232a6c, roughness: 0.6, metalness: 0.15 });
+    const tileOff = new THREE.MeshStandardMaterial({ color: 0x1c2259, roughness: 0.8, metalness: 0.05, transparent: true, opacity: 0.5 });
+    const tileToday = new THREE.MeshStandardMaterial({ color: 0x3a44a8, roughness: 0.4, metalness: 0.2, emissive: 0x2b3590, emissiveIntensity: 0.6 });
+
+    days.forEach((d, i) => {
+      const x = d.col * cell - width / 2, z = d.row * cell - depth / 2;
+      const tile = new THREE.Mesh(tileGeo, d.today ? tileToday : d.inRange ? tileMat : tileOff);
+      tile.position.set(x, 0.03, z); tile.receiveShadow = true; group.add(tile);
+      if (d.inRange) {
+        const el = document.createElement("div"); el.className = "daylabel"; el.textContent = +d.key.slice(8);
+        if (d.today) { el.style.color = "#eef0ff"; el.style.fontWeight = "700"; }
+        const lab = new CSS2DObject(el); lab.position.set(x - cell * 0.32, 0.08, z + cell * 0.36); group.add(lab);
+      }
+      [["in", matIn, -0.5], ["out", matOut, 0.5]].forEach(([side, mat, dx]) => {
+        const count = d[side] > 0 ? Math.max(1, Math.min(80, Math.round(d[side] / unit))) : 0;
+        if (!count) return;
+        const mesh = new THREE.InstancedMesh(coinGeo, mat, count);
+        mesh.castShadow = true; mesh.receiveShadow = true;
+        mesh.userData = { day: i, side, count, x: x + dx * 0.9, z: z - 0.15 };
+        for (let c = 0; c < count; c++) {
+          dummy.position.set(mesh.userData.x, 0.06 + COIN_H / 2 + c * COIN_H, mesh.userData.z);
+          dummy.rotation.set(0, c * 0.7, 0); dummy.updateMatrix(); mesh.setMatrixAt(c, dummy.matrix);
+        }
+        group.add(mesh); meshes.push(mesh);
+        if (!reduceMotion) anims.push({ mesh, from: performance.now() + (d.row * 7 + d.col) * 22, dur: 700, mode: "grow" });
+      });
+    });
+    JOURS.forEach((j, c) => {
+      const el = document.createElement("div"); el.className = "daylabel"; el.textContent = j;
+      const lab = new CSS2DObject(el); lab.position.set(c * cell - width / 2, 0.05, -depth / 2 - cell * 0.75); group.add(lab);
+    });
+
+    // cadrage : vue plongeante sur le calendrier
+    const tallest = Math.max(4, ...meshes.map(m => m.count)) * COIN_H;
+    const size = Math.max(width, depth) + cell;
+    controls.target.set(0, Math.min(tallest * 0.25, 1.5), 0);
+    camera.position.set(size * 0.4, size * 0.72 + tallest * 0.5, size * 1.12);
+    controls.update();
+  }
+
+  // pièces qui tombent sur la pile d'un jour (nouvelle opération)
+  function drop(key) {
+    if (reduceMotion) return;
+    const i = days.findIndex(d => d.key === key); if (i < 0) return;
+    meshes.filter(m => m.userData.day === i).forEach(mesh => anims.push({ mesh, from: performance.now(), dur: 900, mode: "drop", top: Math.min(6, mesh.count) }));
+  }
+
+  function applyAnims(now) {
+    anims = anims.filter(a => {
+      const k = Math.max(0, Math.min(1, (now - a.from) / a.dur));
+      const { x, z, count } = a.mesh.userData;
+      for (let c = 0; c < count; c++) {
+        let y = 0.06 + COIN_H / 2 + c * COIN_H;
+        if (a.mode === "grow") { const e = 1 - Math.pow(1 - k, 3); y *= e; }
+        if (a.mode === "drop" && c >= count - a.top) { const e = k * k; y += (1 - e) * (6 + (c - count + a.top) * 0.8); }
+        dummy.position.set(x, Math.max(0.06 + COIN_H / 2, y), z); dummy.rotation.set(0, c * 0.7 + (1 - k) * 3, 0);
+        dummy.updateMatrix(); a.mesh.setMatrixAt(c, dummy.matrix);
+      }
+      a.mesh.instanceMatrix.needsUpdate = true;
+      return k < 1;
+    });
+  }
+
+  // survol / sélection
+  const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+  let hoverDay = -1;
+  function pick(ev) {
+    const r = renderer.domElement.getBoundingClientRect();
+    ptr.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ptr, camera);
+    const hit = ray.intersectObjects(meshes, false)[0];
+    return hit ? { day: hit.object.userData.day, x: ev.clientX - r.left, y: ev.clientY - r.top } : null;
+  }
+  function highlight(i) {
+    if (i === hoverDay) return; hoverDay = i;
+    meshes.forEach(m => m.material = m.userData.day === i ? matHi : (m.userData.side === "in" ? matIn : matOut));
+  }
+  renderer.domElement.addEventListener("pointermove", (ev) => {
+    const p = pick(ev);
+    if (!p) { highlight(-1); tip.classList.add("hidden"); renderer.domElement.style.cursor = "grab"; return; }
+    highlight(p.day); renderer.domElement.style.cursor = "pointer";
+    const d = days[p.day];
+    tip.innerHTML = `<h3>${prettyDay(d.key)}</h3><div><span class="soft">Entrées</span><b class="in">${fcfa(d.in)}</b></div>
+      <div><span class="soft">Dépenses et frais</span><b class="out">${fcfa(d.out)}</b></div><div><span class="soft">Opérations</span><b>${d.n}</b></div>`;
+    tip.style.left = p.x + "px"; tip.style.top = p.y + "px"; tip.classList.remove("hidden");
+  });
+  renderer.domElement.addEventListener("pointerleave", () => { highlight(-1); tip.classList.add("hidden"); });
+  let downAt = null;
+  renderer.domElement.addEventListener("pointerdown", (e) => downAt = [e.clientX, e.clientY]);
+  renderer.domElement.addEventListener("pointerup", (e) => {
+    if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
+    const p = pick(e); if (!p) return;
+    state.day = days[p.day].key; render(false);
+    document.querySelector(".cols").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  });
+
+  // taille + boucle (en pause hors écran)
+  function resize() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    renderer.setSize(w, h, false); labels.setSize(w, h);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(stage);
+  let visible = true;
+  new IntersectionObserver(([e]) => visible = e.isIntersecting).observe(stage);
+  renderer.setAnimationLoop((now) => {
+    if (!visible || document.hidden) return;
+    applyAnims(now); controls.update(); renderer.render(scene, camera); labels.render(scene, camera);
+  });
+
+  return { build, drop };
+})();
+
+// =====================================================================
+// Connexion + lecture en temps réel
+// =====================================================================
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getDatabase(app);
 let unsubscribe = null;
 
 $("loginBtn").addEventListener("click", () => signInWithPopup(auth, new GoogleAuthProvider())
-  .catch(e => alert("Connexion impossible : " + e.message)));
+  .catch(e => toast("Connexion impossible : " + esc(e.code || e.message))));
 $("logoutBtn").addEventListener("click", () => signOut(auth));
 
 onAuthStateChanged(auth, (user) => {
   if (unsubscribe) { unsubscribe(); unsubscribe = null; }
   ["loginView", "deniedView", "appView", "userBox", "live"].forEach(id => $(id).classList.add("hidden"));
+  knownIds = null;
   if (!user) { $("loginView").classList.remove("hidden"); return; }
-
   $("userBox").classList.remove("hidden");
   $("userEmail").textContent = user.email || "";
+
   unsubscribe = onValue(ref(db, "sms_inbox"), (snap) => {
     const val = snap.val() || {};
     const parsed = Object.entries(val).map(([id, e]) => ({ id, ...parseSms(e.raw_message, e.received_at) }));
     const d = dedupe(parsed.sort((a, b) => sortDate(a).localeCompare(sortDate(b))));
     all = d.items.sort((a, b) => sortDate(b).localeCompare(sortDate(a)));
     duplicates = d.duplicates;
-    $("appView").classList.remove("hidden");
-    $("live").classList.remove("hidden");
-    render();
-  }, (err) => {
+
+    freshIds = new Set();
+    if (knownIds) for (const tx of all) if (!knownIds.has(tx.id)) freshIds.add(tx.id);
+    knownIds = new Set(all.map(t => t.id));
+
+    $("appView").classList.remove("hidden"); $("live").classList.remove("hidden");
+    render(true);
+
+    for (const tx of all.filter(t => freshIds.has(t.id)).slice(0, 3)) {
+      const kind = tx.category === "ENTREE" ? "in" : "out";
+      toast(`<span class="${kind}">●</span> <span>Nouvelle opération : <b class="${kind}">${tx.category === "ENTREE" ? "+" : "−"}${fcfa(tx.amount)}</b> ${esc(tx.counterparty_name ? "· " + tx.counterparty_name : "")}</span>`);
+      scene3d.drop(dayKey(tx));
+    }
+  }, () => {
     $("uidValue").textContent = user.uid;
     $("deniedView").classList.remove("hidden");
-    console.error(err);
   });
 });
 </script>
