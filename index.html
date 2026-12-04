@@ -160,6 +160,19 @@
              animation: pop .5s cubic-bezier(.2,1.4,.4,1); }
   .safetag b { display: block; font-size: 16px; color: var(--gold); }
   @keyframes pop { from { transform: translate(-50%, -60%) scale(.6); opacity: 0; } }
+  .fade { position: fixed; inset: 0; z-index: 12; background: #05070f; opacity: 0; pointer-events: none; transition: opacity .4s; }
+  .fade.on { opacity: 1; }
+  .speech { position: fixed; z-index: 9; left: 0; top: 0; max-width: 280px; padding: 11px 14px; border-radius: 14px 14px 14px 4px; background: #f2f3f7; color: #10131f;
+            font-weight: 600; font-size: 14px; line-height: 1.4; transform: translate(-10%, -100%) scale(.85); opacity: 0; transition: opacity .3s, transform .3s; pointer-events: none;
+            box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+  .speech.on { opacity: 1; transform: translate(-10%, -100%); }
+  .citytitle { position: fixed; z-index: 9; left: 50%; top: 22%; transform: translate(-50%, 10px); text-align: center; pointer-events: none;
+               font-size: clamp(34px, 7vw, 76px); font-weight: 800; letter-spacing: -.02em; text-shadow: 0 4px 30px rgba(0,0,0,.6); opacity: 0; transition: opacity .6s, transform .6s; }
+  .citytitle span { display: block; font-size: .32em; color: var(--gold); letter-spacing: .02em; font-weight: 700; }
+  .citytitle.on { opacity: 1; transform: translate(-50%, 0); }
+  .skip { position: fixed; z-index: 11; right: 16px; bottom: calc(78px + env(safe-area-inset-bottom)); }
+  body.in-city .vaultcard, body.in-city .screen { display: none; }
+  @media (max-width: 520px) { .dock button { padding: 9px 8px; font-size: 12.5px; } }
   /* connexion */
   .gate { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: rgba(15,20,36,.35); }
   .gate .card { width: 100%; max-width: 420px; padding: 30px 24px; border-radius: 24px; background: var(--panel); border: 1px solid var(--line); text-align: center; backdrop-filter: blur(10px); }
@@ -196,12 +209,17 @@
   </div>
 </header>
 
-<nav class="dock hidden" id="dock" aria-label="Aller à un écran">
-  <button data-go="overview" aria-current="true">Bureau</button>
-  <button data-go="coffre" aria-current="false">Coffre</button>
+<nav class="dock hidden" id="dock" aria-label="Aller vers un immeuble">
+  <button data-go="ville" aria-current="true">Survol</button>
+  <button data-go="overview" aria-current="false">Siège</button>
+  <button data-go="coffre" aria-current="false">Banque</button>
   <button data-go="ops" aria-current="false">Opérations</button>
   <button data-go="analyse" aria-current="false">Analyse</button>
 </nav>
+<div id="fade" class="fade"></div>
+<div id="cityTitle" class="citytitle"></div>
+<div id="speech" class="speech" role="status" aria-live="polite"><span id="speechText"></span></div>
+<button id="skipIntro" class="btn skip hidden">Passer l'intro</button>
 
 <!-- carte du coffre -->
 <section class="vaultcard" id="vaultCard" aria-label="Coffre des soldes">
@@ -1111,7 +1129,7 @@ const office = (() => {
     t.needsUpdate = true;
   }
   let lastPaint = null;
-  function paint(ws, list, s) { lastPaint = [ws, list, s];
+  function paint(ws, list, s) { lastPaint = [ws, list, s]; paintCity(ws, list, s);
     vault.total = ws.reduce((a, w) => a + w.balance, 0); buildSmalls(ws); drawPlate(vault.total, vault.target > 0); paintSoldes(ws, s.sums); paintOps(list); paintAnalyse(s.days, s.people); }
   if (document.fonts) document.fonts.ready.then(() => lastPaint && paint(...lastPaint));
 
@@ -1170,9 +1188,10 @@ const office = (() => {
     const l = Math.min(...xs), r = Math.max(...xs), tp = Math.min(...ys), b = Math.max(...ys);
     Object.assign(el.style, { left: l + "px", top: tp + "px", width: (r - l) + "px", height: (b - tp) + "px" });
   }
-  document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
+  document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => visit(b.dataset.go)));
+  $("skipIntro").addEventListener("click", () => skipIntro());
   document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => go("overview")));
-  addEventListener("keydown", (e) => { if (e.key === "Escape" && current !== "overview") go("overview"); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && mode === "inside" && current !== "overview") go("overview"); });
 
   // toucher un écran dans la scène
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
@@ -1182,6 +1201,7 @@ const office = (() => {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8) return;
     ptr.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     ray.setFromCamera(ptr, camera);
+    if (mode === "city") { const h = ray.intersectObjects(cityPick, false)[0]; if (h) visit(h.object.userData.visit); return; }
     const hit = ray.intersectObjects([...Object.values(screens).map(s => s.plane), vault.body], true)[0];
     if (!hit) return;
     const o = hit.object;
@@ -1195,7 +1215,8 @@ const office = (() => {
   addEventListener("pointermove", (e) => { sway.set(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5); });
   canvas.addEventListener("pointermove", (e) => {
     ptr.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ptr, camera);
-    canvas.style.cursor = ray.intersectObjects([...Object.values(screens).map(s => s.plane), vault.body], true).length ? "pointer" : "default";
+    const targets = mode === "city" ? cityPick : [...Object.values(screens).map(s => s.plane), vault.body];
+    canvas.style.cursor = ray.intersectObjects(targets, mode !== "city").length ? "pointer" : "default";
   });
 
   // ---- animation des personnes
@@ -1223,52 +1244,354 @@ const office = (() => {
     }
   }
 
+
+  // =====================================================================
+  // LA VILLE : survol d'ouverture, un immeuble par menu
+  // =====================================================================
+  const cityScene = new THREE.Scene();
+  const LM = {};              // une ville par menu : overview (Siège), coffre (Banque), ops (Opérations), analyse (Analyse)
+  const cityPick = [];
+  const cityAnim = { cars: null, carData: [], ticker: null, beacons: [] };
+  const CITIES = [
+    { key: "overview", name: "Ouagadougou", cx: 0, cz: 0, label: "SIÈGE FLUX", sub: "Ouagadougou · ton bureau", color: "#d8b15e", warm: 0.8, h: 34, w: 12 },
+    { key: "coffre", name: "Bobo-Dioulasso", cx: 330, cz: -90, label: "BANQUE", sub: "Bobo-Dioulasso · tes soldes", color: "#d8b15e", warm: 0.95, h: 52, w: 11, tint: 0xffe9c0 },
+    { key: "ops", name: "Koudougou", cx: -330, cz: -90, label: "OPÉRATIONS", sub: "Koudougou · chaque SMS", color: "#9db0ff", warm: 0.25, h: 44, w: 10 },
+    { key: "analyse", name: "Banfora", cx: 0, cz: 340, label: "OBSERVATOIRE", sub: "Banfora · l'analyse", color: "#45b7a8", warm: 0.5, h: 28, w: 13, round: true }
+  ];
+  {
+    const S = cityScene;
+    // ciel de crépuscule
+    const sc = document.createElement("canvas"); sc.width = 4; sc.height = 512; const sx = sc.getContext("2d");
+    const grd = sx.createLinearGradient(0, 0, 0, 512);
+    grd.addColorStop(0, "#070a1c"); grd.addColorStop(0.45, "#16204a"); grd.addColorStop(0.72, "#4a3a6a"); grd.addColorStop(0.86, "#c8784a"); grd.addColorStop(1, "#2a1a14");
+    sx.fillStyle = grd; sx.fillRect(0, 0, 4, 512);
+    const skyTex = new THREE.CanvasTexture(sc); skyTex.colorSpace = THREE.SRGBColorSpace;
+    S.add(new THREE.Mesh(new THREE.SphereGeometry(1400, 32, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })));
+    S.fog = new THREE.Fog(0x2a2340, 260, 2100);
+    S.add(new THREE.HemisphereLight(0x9aa8e8, 0x4a3a2a, 1.6));
+    const moon = new THREE.DirectionalLight(0xffd2a8, 1.8); moon.position.set(-120, 90, 80); S.add(moon);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshStandardMaterial({ color: 0x2e2a20, roughness: 1 }));
+    ground.rotation.x = -Math.PI / 2; S.add(ground);
+
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    function facade(cols, rows, warm) {
+      const c = document.createElement("canvas"); c.width = cols * 16; c.height = rows * 20; const x = c.getContext("2d");
+      x.fillStyle = "#151925"; x.fillRect(0, 0, c.width, c.height);
+      for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
+        const on = rnd(); x.fillStyle = on > 0.62 ? (rnd() < warm ? "#ffd58a" : "#a9bdff") : on > 0.5 ? "#2b3350" : "#0c0f18";
+        x.fillRect(q * 16 + 3, r * 20 + 4, 10, 12);
+      }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    }
+    const roadM = new THREE.MeshStandardMaterial({ color: 0x3a3e4a, roughness: 0.7 });
+    const dd = new THREE.Object3D();
+    const B = 24, N = 3, HB = [10, 18, 28, 40];
+    const fams = HB.map(h => { const tex = facade(6, Math.round(h / 3), 0.6);
+      return { h, list: [], mat: new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.55, metalness: 0.35 }) }; });
+    const walks = [], lamps = [], dashes = [];
+    // autoroutes entre le Siège et les autres villes
+    CITIES.slice(1).forEach(ci => {
+      const len = Math.hypot(ci.cx, ci.cz), ang = Math.atan2(ci.cx, ci.cz);
+      const hw = new THREE.Mesh(new THREE.PlaneGeometry(10, len), roadM); hw.rotation.set(-Math.PI / 2, 0, ang); hw.position.set(ci.cx / 2, 0.03, ci.cz / 2); S.add(hw);
+      for (let d = 0; d < len; d += 9) dashes.push([ci.cx * d / len, ci.cz * d / len, ang + Math.PI / 2]);
+    });
+    CITIES.forEach(ci => {
+      const ext = N * B + B / 2;
+      const dist = new THREE.Mesh(new THREE.PlaneGeometry(2 * ext + 30, 2 * ext + 30), new THREE.MeshStandardMaterial({ color: 0x262833, roughness: 0.95 }));
+      dist.rotation.x = -Math.PI / 2; dist.position.set(ci.cx, 0.01, ci.cz); S.add(dist);
+      for (let k = -N; k <= N; k++) {
+        const a = new THREE.Mesh(new THREE.PlaneGeometry(2 * ext, 7), roadM); a.rotation.x = -Math.PI / 2; a.position.set(ci.cx, 0.02, ci.cz + k * B); S.add(a);
+        const b = new THREE.Mesh(new THREE.PlaneGeometry(7, 2 * ext), roadM); b.rotation.x = -Math.PI / 2; b.position.set(ci.cx + k * B, 0.021, ci.cz); S.add(b);
+        for (let i = -Math.floor(ext / 5.6); i < ext / 5.6; i++) { dashes.push([ci.cx + i * 5.6, ci.cz + k * B, 0]); dashes.push([ci.cx + k * B, ci.cz + i * 5.6, Math.PI / 2]); }
+        for (let j = -N; j <= N; j++) lamps.push([ci.cx + k * B + 4.4, ci.cz + j * B + 4.4]);
+      }
+      for (let i = -N; i < N; i++) for (let j = -N; j < N; j++) {
+        const cx = ci.cx + i * B + B / 2, cz = ci.cz + j * B + B / 2; walks.push([cx, cz]);
+        if (i === 0 && j === 0) continue;                     // bloc de l'immeuble principal
+        const dc = Math.hypot(i + 0.5, j + 0.5) / N, n = 1 + Math.floor(rnd() * 3);
+        for (let k = 0; k < n; k++) {
+          const w = 5 + rnd() * 5, d = 5 + rnd() * 5, ox = n === 1 ? 0 : (k - (n - 1) / 2) * 6, oz = (rnd() - 0.5) * 4;
+          const fi = Math.max(0, Math.min(3, Math.floor(Math.max(0, 1.1 - dc) * 3.2 + rnd() * 1.3)));
+          fams[fi].list.push([cx + ox, cz + oz, w, d, fams[fi].h * (0.8 + rnd() * 0.35)]);
+        }
+      }
+      // voitures de la ville
+      for (let c = 0; c < 14; c++) {
+        const alongX = c % 2 === 0, dir = rnd() < 0.5 ? 1 : -1, lane = (Math.floor(rnd() * (2 * N + 1)) - N) * B + dir * 1.7;
+        cityAnim.carData.push({ alongX, ox: ci.cx, oz: ci.cz, lane, dir, s: (rnd() - 0.5) * 2 * ext, v: 9 + rnd() * 9, ext });
+      }
+    });
+    fams.forEach(f => {
+      const g = new THREE.BoxGeometry(1, 1, 1); g.translate(0, 0.5, 0);
+      const m = new THREE.InstancedMesh(g, f.mat, f.list.length);
+      f.list.forEach(([x, z, w, d, h], i) => { dd.position.set(x, 0.25, z); dd.rotation.set(0, 0, 0); dd.scale.set(w, h, d); dd.updateMatrix(); m.setMatrixAt(i, dd.matrix); });
+      S.add(m);
+    });
+    dd.scale.set(1, 1, 1);
+    const inst = (geo, mat, arr, fn) => { const m = new THREE.InstancedMesh(geo, mat, arr.length); arr.forEach((v, i) => { fn(v); dd.updateMatrix(); m.setMatrixAt(i, dd.matrix); }); S.add(m); return m; };
+    inst(new THREE.BoxGeometry(B - 7, 0.25, B - 7), new THREE.MeshStandardMaterial({ color: 0x4a4d58, roughness: 0.9 }), walks, ([x, z]) => { dd.position.set(x, 0.12, z); dd.rotation.set(0, 0, 0); });
+    inst(new THREE.PlaneGeometry(2, 0.18), new THREE.MeshBasicMaterial({ color: 0xd8b15e }), dashes, ([x, z, r]) => { dd.position.set(x, 0.05, z); dd.rotation.set(-Math.PI / 2, 0, r); });
+    inst(new THREE.CylinderGeometry(0.12, 0.15, 6, 6), new THREE.MeshStandardMaterial({ color: 0x3a3e48 }), lamps, ([x, z]) => { dd.position.set(x, 3, z); dd.rotation.set(0, 0, 0); });
+    inst(new THREE.SphereGeometry(0.45, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd28a }), lamps, ([x, z]) => { dd.position.set(x, 6.1, z); });
+    // campagne : arbres entre les villes
+    const trees = [];
+    for (let i = 0; i < 420; i++) { const x = (rnd() - 0.5) * 1100, z = (rnd() - 0.5) * 1000 + 80;
+      if (CITIES.some(ci => Math.abs(x - ci.cx) < 110 && Math.abs(z - ci.cz) < 110)) continue; trees.push([x, z, 3 + rnd() * 4]); }
+    inst(new THREE.ConeGeometry(1.6, 1, 7), new THREE.MeshStandardMaterial({ color: 0x35502c, roughness: 1 }), trees, ([x, z, h]) => { dd.position.set(x, h / 2, z); dd.scale.set(h / 3, h, h / 3); });
+    dd.scale.set(1, 1, 1);
+    // voitures
+    const CARS = cityAnim.carData.length;
+    const carGeo = new THREE.BoxGeometry(2, 1.1, 4.2); carGeo.translate(0, 0.75, 0);
+    cityAnim.cars = new THREE.InstancedMesh(carGeo, new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.6 }), CARS);
+    const lightGeo = new THREE.BoxGeometry(1.6, 0.25, 0.1);
+    cityAnim.front = new THREE.InstancedMesh(lightGeo, new THREE.MeshBasicMaterial({ color: 0xfff6e0 }), CARS);
+    cityAnim.back = new THREE.InstancedMesh(lightGeo, new THREE.MeshBasicMaterial({ color: 0xff3a3a }), CARS);
+    const palette = [0x2b3344, 0x8a8f9c, 0x5c1f24, 0x1e3b5c, 0xd8d8dc, 0x2a2a2e, 0x6d5a2e];
+    for (let i = 0; i < CARS; i++) cityAnim.cars.setColorAt(i, new THREE.Color(palette[i % palette.length]));
+    S.add(cityAnim.cars, cityAnim.front, cityAnim.back);
+
+    // ---- l'immeuble principal de chaque ville
+    function signTex(text, sub, color) {
+      const c = document.createElement("canvas"); c.width = 1024; c.height = 256; const x = c.getContext("2d");
+      x.fillStyle = "rgba(10,13,26,.88)"; x.fillRect(0, 0, 1024, 256); x.fillStyle = color; x.fillRect(0, 0, 1024, 14);
+      x.fillStyle = "#f2f3f7"; x.font = '800 100px "Manrope", system-ui, sans-serif'; x.textAlign = "center"; x.fillText(text, 512, 130);
+      x.fillStyle = color; x.font = '700 50px "Manrope", system-ui, sans-serif'; x.fillText(sub, 512, 210);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    }
+    CITIES.forEach(ci => {
+      const bx = ci.cx + B / 2, bz = ci.cz + B / 2, w = ci.w, h = ci.h, d = ci.w;
+      const g = new THREE.Group(); g.position.set(bx, 0.25, bz); S.add(g);
+      const tex = facade(Math.round(w / 1.5), Math.round(h / 3), ci.warm);
+      const body = new THREE.Mesh(ci.round ? new THREE.CylinderGeometry(w / 2, w / 2, h, 40) : new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 1.1, roughness: 0.3, metalness: 0.6, color: ci.tint || 0xffffff }));
+      body.position.y = h / 2; g.add(body);
+      const crown = new THREE.Mesh(ci.round ? new THREE.SphereGeometry(w / 2, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2) : new THREE.BoxGeometry(w + 0.6, 1.2, d + 0.6),
+        new THREE.MeshStandardMaterial({ color: new THREE.Color(ci.color), metalness: 0.9, roughness: 0.25, emissive: new THREE.Color(ci.color).multiplyScalar(0.25) }));
+      crown.position.y = h + (ci.round ? 0 : 0.6); g.add(crown);
+      const front = ci.round ? w / 2 : d / 2;
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(16, 4), new THREE.MeshBasicMaterial({ map: signTex(ci.label, ci.sub, ci.color), transparent: true, toneMapped: false, fog: false }));
+      sign.position.set(0, h + 4.6, front + 0.4); g.add(sign);
+      const door = new THREE.Mesh(new THREE.PlaneGeometry(3, 3.6), new THREE.MeshBasicMaterial({ color: 0xffe0a8, toneMapped: false }));
+      door.position.set(0, 1.8, front + 0.05); g.add(door);
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(1.4, 12, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(ci.color), fog: false }));
+      beacon.position.y = h + (ci.round ? w / 2 : 1.2) + 2; g.add(beacon); cityAnim.beacons.push(beacon);
+      // faisceau vertical visible de loin
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 2.4, 140, 16, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(ci.color), transparent: true, opacity: 0.12, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+      beam.position.y = h + 72; g.add(beam);
+      [body, crown, sign, door, beacon].forEach(o => { o.userData.visit = ci.key; cityPick.push(o); });
+      LM[ci.key] = { g, h, front, sign, bx, bz, w, d, label: ci.label, city: ci };
+    });
+    // bandeau lumineux autour de la tour des opérations
+    const tk = document.createElement("canvas"); tk.width = 2048; tk.height = 96;
+    cityAnim.tickerCtx = tk.getContext("2d"); cityAnim.ticker = new THREE.CanvasTexture(tk); cityAnim.ticker.colorSpace = THREE.SRGBColorSpace;
+    cityAnim.ticker.wrapS = THREE.RepeatWrapping;
+    const L = LM.ops;
+    [[0, L.d / 2 + 0.06, 0], [L.w / 2 + 0.06, 0, Math.PI / 2], [0, -L.d / 2 - 0.06, Math.PI], [-L.w / 2 - 0.06, 0, -Math.PI / 2]].forEach(([x, z, r]) => {
+      const band = new THREE.Mesh(new THREE.PlaneGeometry(L.w, 1.8), new THREE.MeshBasicMaterial({ map: cityAnim.ticker, toneMapped: false }));
+      band.position.set(x, L.h * 0.62, z); band.rotation.y = r; L.g.add(band); band.userData.visit = "ops"; cityPick.push(band);
+    });
+    const bc = document.createElement("canvas"); bc.width = 1024; bc.height = 512; cityAnim.bankCtx = bc.getContext("2d");
+    cityAnim.bankTex = new THREE.CanvasTexture(bc); cityAnim.bankTex.colorSpace = THREE.SRGBColorSpace;
+    const bscr = new THREE.Mesh(new THREE.PlaneGeometry(9, 4.5), new THREE.MeshBasicMaterial({ map: cityAnim.bankTex, toneMapped: false }));
+    bscr.position.set(0, LM.coffre.h * 0.45, LM.coffre.front + 0.08); LM.coffre.g.add(bscr); bscr.userData.visit = "coffre"; cityPick.push(bscr);
+    const ac = document.createElement("canvas"); ac.width = 1024; ac.height = 512; cityAnim.anaCtx = ac.getContext("2d");
+    cityAnim.anaTex = new THREE.CanvasTexture(ac); cityAnim.anaTex.colorSpace = THREE.SRGBColorSpace;
+    const ascr = new THREE.Mesh(new THREE.PlaneGeometry(10, 5), new THREE.MeshBasicMaterial({ map: cityAnim.anaTex, toneMapped: false }));
+    ascr.position.set(0, 9, LM.analyse.front + 2.2); LM.analyse.g.add(ascr); ascr.userData.visit = "analyse"; cityPick.push(ascr);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.4, 6.5, 0.4), new THREE.MeshStandardMaterial({ color: 0x3a3e48 })); post.position.set(0, 3.25, LM.analyse.front + 2.2); LM.analyse.g.add(post);
+  }
+
+  function paintCity(ws, list, s) {
+    // bandeau de la tour
+    const x = cityAnim.tickerCtx; x.fillStyle = "#0a0d1a"; x.fillRect(0, 0, 2048, 96);
+    x.font = '800 56px "Manrope", system-ui, sans-serif'; let px = 20;
+    (list.length ? list.slice(0, 8) : [null]).forEach(tx => {
+      if (!tx) { x.fillStyle = "#8e94a9"; x.fillText("En attente du premier SMS…", px, 68); return; }
+      const isIn = tx.category === "ENTREE", txt = `${tx.counterparty_name || tx.provider || "Opération"} ${isIn ? "+" : "−"}${fcfa(tx.amount)}`;
+      x.fillStyle = provOf(tx.provider).c; x.beginPath(); x.arc(px + 14, 50, 12, 0, 7); x.fill();
+      x.fillStyle = isIn ? "#d8b15e" : "#f2f3f7"; x.fillText(txt, px + 36, 70); px += x.measureText(txt).width + 110;
+    });
+    cityAnim.ticker.needsUpdate = true;
+    // écran de la Banque
+    const b = cityAnim.bankCtx; b.fillStyle = "#0a0d1a"; b.fillRect(0, 0, 1024, 512); b.strokeStyle = "#d8b15e"; b.lineWidth = 10; b.strokeRect(5, 5, 1014, 502);
+    b.fillStyle = "#8e94a9"; b.font = '700 54px "Manrope", system-ui, sans-serif'; b.fillText("Solde total", 60, 120);
+    b.fillStyle = "#f2f3f7"; b.font = '800 140px "Manrope", system-ui, sans-serif'; b.fillText(ws.length ? nf.format(Math.round(ws.reduce((a, w) => a + w.balance, 0))) + " F" : "—", 50, 290);
+    ws.slice(0, 3).forEach((w, i) => { b.fillStyle = provOf(w.name).c; b.fillRect(60 + i * 320, 360, 290, 10); b.fillStyle = "#f2f3f7"; b.font = '700 40px "Manrope", system-ui, sans-serif';
+      b.fillText(provOf(w.name).s + " " + nf.format(Math.round(w.balance)), 60 + i * 320, 430); });
+    cityAnim.bankTex.needsUpdate = true;
+    // panneau de l'Observatoire
+    const a = cityAnim.anaCtx; a.fillStyle = "#0a0d1a"; a.fillRect(0, 0, 1024, 512);
+    a.fillStyle = "#f2f3f7"; a.font = '800 60px "Manrope", system-ui, sans-serif'; a.fillText("14 derniers jours", 50, 90);
+    const max = Math.max(1, ...s.days.map(d => Math.max(d.in, d.out))), bw = 924 / Math.max(1, s.days.length);
+    a.fillStyle = "rgba(255,255,255,.1)"; a.fillRect(50, 300, 924, 4);
+    s.days.forEach((d, i) => { a.fillStyle = "#d8b15e"; const hi = d.in / max * 150; a.fillRect(50 + i * bw + 8, 300 - hi, bw - 16, hi);
+      a.fillStyle = "#b3bac8"; const ho = d.out / max * 150; a.fillRect(50 + i * bw + 8, 308, bw - 16, ho); });
+    cityAnim.anaTex.needsUpdate = true;
+  }
+
+  const cdummy = new THREE.Object3D();
+  function cityTick(t, dt) {
+    cityAnim.carData.forEach((c, i) => {
+      c.s += c.dir * c.v * dt; if (c.s > c.ext) c.s = -c.ext; if (c.s < -c.ext) c.s = c.ext;
+      const x = c.ox + (c.alongX ? c.s : c.lane), z = c.oz + (c.alongX ? c.lane : c.s), ry = c.alongX ? (c.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (c.dir > 0 ? 0 : Math.PI);
+      cdummy.position.set(x, 0, z); cdummy.rotation.set(0, ry, 0); cdummy.updateMatrix(); cityAnim.cars.setMatrixAt(i, cdummy.matrix);
+      const fx = Math.sin(ry), fz = Math.cos(ry);
+      cdummy.position.set(x + fx * 2.12, 0.8, z + fz * 2.12); cdummy.updateMatrix(); cityAnim.front.setMatrixAt(i, cdummy.matrix);
+      cdummy.position.set(x - fx * 2.12, 0.8, z - fz * 2.12); cdummy.updateMatrix(); cityAnim.back.setMatrixAt(i, cdummy.matrix);
+    });
+    cityAnim.cars.instanceMatrix.needsUpdate = cityAnim.front.instanceMatrix.needsUpdate = cityAnim.back.instanceMatrix.needsUpdate = true;
+    if (cityAnim.ticker) cityAnim.ticker.offset.x = (t / 1000 * 0.05) % 1;
+    cityAnim.beacons.forEach((b, i) => b.scale.setScalar(0.8 + Math.max(0, Math.sin(t / 400 + i * 1.3)) * 0.7));
+  }
+
+  // ---- déplacements dans la ville
+  let mode = "city", building = null, busy = false, introOn = false;
+  const cityOverview = () => innerWidth / innerHeight < 0.9
+    ? { pos: new THREE.Vector3(0, 1250, 1050), look: new THREE.Vector3(0, 0, 40) }
+    : { pos: new THREE.Vector3(80, 380, 620), look: new THREE.Vector3(0, 0, 60) };
+  function approach(name) {
+    const L = LM[name], portrait = innerWidth / innerHeight < 0.9;
+    const z = L.bz + L.front;
+    return { pos: new THREE.Vector3(L.bx + (portrait ? 0 : 6), Math.max(L.h * 0.75, 52), z + (portrait ? 95 : 70)), look: new THREE.Vector3(L.bx, L.h * 0.5, L.bz) };
+  }
+  const doorPose = (name) => { const L = LM[name]; return { pos: new THREE.Vector3(L.bx, 2.4, L.bz + L.front + 3.2), look: new THREE.Vector3(L.bx, 2.0, L.bz) }; };
+  function flyTo(p, dur, curve) {
+    return new Promise(res => {
+      cam.fromPos.copy(cam.pos); cam.fromLook.copy(cam.look); cam.toPos.copy(p.pos); cam.toLook.copy(p.look);
+      cam.curve = curve || null; cam.done = res; cam.t = 0; tStart = performance.now(); cam.dur = reduceMotion ? 1 : dur;
+    });
+  }
+  const fade = (on) => new Promise(res => { const f = $("fade"); f.classList.toggle("on", on); setTimeout(res, reduceMotion ? 0 : 420); });
+  function setMode(m) {
+    mode = m;
+    camera.far = m === "city" ? 2600 : 60; camera.near = m === "city" ? 0.5 : 0.05; camera.updateProjectionMatrix();
+    document.body.classList.toggle("in-city", m === "city");
+  }
+  function markDock(name) { document.querySelectorAll(".dock button").forEach(b => b.setAttribute("aria-current", b.dataset.go === name)); }
+  async function visit(name) {
+    if (busy) return; busy = true; $("speech").classList.remove("on");
+    try {
+      if (introOn) skipIntro();
+      markDock(name);
+      if (mode === "inside" && name !== "ville" && building === name) { go(name); return; }
+      if (mode === "inside") {                         // sortir de l'immeuble
+        if (current === "coffre") closeVault(); closePanels(); current = "overview";
+        await fade(true); setMode("city"); const d = doorPose(building); cam.pos.copy(d.pos); cam.look.copy(d.look); building = null; await fade(false);
+      }
+      if (name === "ville") { await flyTo(cityOverview(), 2200); return; }
+      // traverser la ville jusqu'à l'immeuble, puis entrer
+      const a = approach(name), far = cam.pos.distanceTo(a.pos), mid = cam.pos.clone().lerp(a.pos, 0.5); mid.y = Math.max(mid.y, a.pos.y) + Math.min(140, 20 + far * 0.25);
+      cityTitle(LM[name].city);
+      await flyTo(a, Math.min(4200, 1800 + far * 5), new THREE.CatmullRomCurve3([cam.pos.clone(), mid, a.pos.clone()]));
+      const dp = doorPose(name), L = LM[name];
+      await flyTo(dp, 2000, new THREE.CatmullRomCurve3([cam.pos.clone(), new THREE.Vector3(L.bx, 16, L.bz + L.front + 7), dp.pos.clone()]));
+      await fade(true);
+      setMode("inside"); building = name; current = "overview";
+      const o = overviewPose(); cam.pos.copy(o.pos).add(new THREE.Vector3(0, 0.3, 3.2)); cam.look.copy(o.look);
+      await fade(false);
+      if (name === "overview") { await flyTo(overviewPose(), 1200); speakFor("overview"); }
+      else { go(name); speakFor(name); }
+      markDock(name);
+    } finally { busy = false; }
+  }
+  // titre de la ville à l'approche
+  let titleTimer;
+  function cityTitle(ci) { const el = $("cityTitle"); el.innerHTML = `${esc(ci.name)}<span>${esc(ci.label.charAt(0) + ci.label.slice(1).toLowerCase())}</span>`;
+    el.classList.add("on"); clearTimeout(titleTimer); titleTimer = setTimeout(() => el.classList.remove("on"), 2600); }
+  // survol d'ouverture
+  function playIntro() {
+    setMode("city"); introOn = true; $("skipIntro").classList.remove("hidden");
+    const path = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-520, 160, 420), new THREE.Vector3(-200, 40, 60), new THREE.Vector3(-110, 9, 48), new THREE.Vector3(-30, 6, 48),
+      new THREE.Vector3(40, 8, 48), new THREE.Vector3(110, 60, 110), new THREE.Vector3(150, 200, 420), cityOverview().pos ]);
+    cam.pos.copy(path.getPoint(0)); cam.look.set(0, 8, 0);
+    cityTitle(CITIES[0]);
+    flyTo({ pos: cityOverview().pos, look: cityOverview().look }, reduceMotion ? 1 : 13000, path).then(() => { introOn = false; $("skipIntro").classList.add("hidden"); });
+  }
+  function skipIntro() { if (!introOn) return; introOn = false; $("skipIntro").classList.add("hidden"); cam.t = 1; const o = cityOverview(); cam.pos.copy(o.pos); cam.look.copy(o.look); if (cam.done) { const d = cam.done; cam.done = null; d(); } }
+
+  // ---- les personnes répondent
+  const voices = {
+    overview: () => ({ who: P1, text: "Bienvenue au siège. Les écrans montrent tout en direct : choisis ce que tu veux voir." }),
+    coffre: () => ({ who: P2, text: `Ton solde total est de ${fcfa(vault.total || 0)}. Ouvre un petit coffre pour le détail.` }),
+    ops: () => ({ who: P1, text: `Voici tes opérations : ${lastPaint ? lastPaint[1].length : 0} au total. Touche une ligne pour voir le SMS.` }),
+    analyse: () => ({ who: P2, text: lastPaint ? `Sur la période : +${fcfa(lastPaint[2].sums.in)} entrés, −${fcfa(lastPaint[2].sums.out)} sortis.` : "Voici l'analyse." })
+  };
+  let speaker = null, speakUntil = 0;
+  function speakFor(name) {
+    const v = voices[name] && voices[name](); if (!v) return;
+    speaker = v.who; speakUntil = performance.now() + 5200;
+    $("speechText").textContent = v.text; $("speech").classList.add("on");
+  }
+  function placeSpeech(t) {
+    const el = $("speech");
+    if (!speaker || t > speakUntil || mode !== "inside") { el.classList.remove("on"); speaker = null; return; }
+    const v = speaker.head.localToWorld(new THREE.Vector3(0, 0.25, 0)).project(camera);
+    if (v.z > 1) return;
+    el.style.left = Math.max(120, Math.min(innerWidth - 120, (v.x + 1) / 2 * innerWidth)) + "px";
+    el.style.top = Math.max(isNarrow() ? 130 : 90, (1 - v.y) / 2 * innerHeight) + "px";
+    speaker.head.rotation.y += (0.9 * Math.sign(camera.position.x - speaker.torso.getWorldPosition(new THREE.Vector3()).x || 1) - speaker.head.rotation.y) * 0.5;
+  }
+
   function resize() {
     renderer.setSize(innerWidth, innerHeight, false);
     camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth / innerHeight < 0.9 ? 58 : 45; camera.updateProjectionMatrix();
+    if (mode === "city") { if (cam.t >= 1 && !busy) { const o = cityOverview(); cam.pos.copy(o.pos); cam.look.copy(o.look); } return; }
     const p = current === "overview" ? overviewPose() : stationPose(current);
-    if (cam.t >= 1) { cam.pos.copy(p.pos); cam.look.copy(p.look); } else { cam.toPos.copy(p.pos); cam.toLook.copy(p.look); }
+    if (cam.t >= 1) { cam.pos.copy(p.pos); cam.look.copy(p.look); } else if (!cam.curve) { cam.toPos.copy(p.pos); cam.toLook.copy(p.look); }
     placePanel();
   }
   addEventListener("resize", resize);
-  const start = overviewPose();
-  cam.pos.copy(start.pos).add(new THREE.Vector3(1.5, 0.6, 2.2)); cam.look.copy(start.look);
   resize();
-  go("overview");
+  playIntro();
   const ease = (k) => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
   let first = true, lastT = 0;
   renderer.setAnimationLoop((t) => {
     if (document.hidden) { lastT = t; return; }
     const dt = Math.min(0.05, (t - (lastT || t)) / 1000); lastT = t;
-    vaultTick(dt); if (!reduceMotion) bankTick(t, dt);
+    if (mode === "inside") { vaultTick(dt); if (!reduceMotion) bankTick(t, dt); } else if (!reduceMotion) cityTick(t, dt);
     if (cam.t < 1) {
-      cam.t = Math.min(1, (t - tStart) / cam.dur); const e = ease(cam.t);
-      cam.pos.lerpVectors(cam.fromPos, cam.toPos, e); cam.look.lerpVectors(cam.fromLook, cam.toLook, e);
-      if (cam.t >= 1 && current === "coffre") openVault();
-      else if (cam.t >= 1 && current !== "overview") openPanel(current);
+      cam.t = Math.max(0, Math.min(1, (t - tStart) / cam.dur)); const e = cam.curve && introOn ? cam.t : ease(cam.t);
+      if (cam.curve) { cam.pos.copy(cam.curve.getPointAt(e)); cam.look.lerpVectors(cam.fromLook, cam.toLook, e);
+        if (introOn) { const ahead = cam.curve.getPointAt(Math.min(1, e + 0.05)); ahead.y = Math.min(ahead.y, cam.pos.y * 0.45 + 2);
+          cam.look.copy(ahead).lerp(cam.toLook, Math.max(0, Math.min(1, (e - 0.55) / 0.4))); } }
+      else { cam.pos.lerpVectors(cam.fromPos, cam.toPos, e); cam.look.lerpVectors(cam.fromLook, cam.toLook, e); }
+      if (cam.t >= 1) {
+        cam.curve = null;
+        if (cam.done) { const d = cam.done; cam.done = null; d(); }
+        else if (mode === "inside" && current === "coffre") openVault();
+        else if (mode === "inside" && current !== "overview") openPanel(current);
+      }
     }
     camera.position.copy(cam.pos);
-    if (current === "overview" && !reduceMotion && cam.t >= 1) camera.position.add(new THREE.Vector3(sway.x * 0.35, -sway.y * 0.2, 0));
+    if (!reduceMotion && cam.t >= 1 && !busy) {
+      if (mode === "inside" && current === "overview") camera.position.add(new THREE.Vector3(sway.x * 0.35, -sway.y * 0.2, 0));
+      if (mode === "city") camera.position.add(new THREE.Vector3(sway.x * 8, -sway.y * 5, 0));
+    }
     camera.lookAt(cam.look);
-    const hidePeople = isNarrow() && (current === "ops" || current === "analyse") && cam.t > 0.5;
-    P1.g.visible = P2.g.visible = !hidePeople;
-    if (!reduceMotion) pose(t); else if (first) pose(0);
-    renderer.render(scene, camera);
+    if (mode === "inside") {
+      const hidePeople = isNarrow() && (current === "ops" || current === "analyse") && cam.t > 0.5;
+      P1.g.visible = P2.g.visible = !hidePeople;
+      if (!reduceMotion) pose(t); else if (first) pose(0);
+      placeSpeech(performance.now());
+    }
+    renderer.render(mode === "city" ? cityScene : scene, camera);
     placeTags();
     if (panelOpen) placePanel();
     if (first) { first = false; const l = $("loading"); l.style.opacity = 0; setTimeout(() => l.remove(), 600); }
   });
   function project(name) {
     let v;
-    if (name === "coffre") v = vault.body.localToWorld(new THREE.Vector3(0.2, 1.0, 0.55));
+    if (mode === "city") { const L = LM[name]; if (!L) return null; v = new THREE.Vector3().setFromMatrixPosition(L.sign.matrixWorld); }
+    else if (name === "coffre") v = vault.body.localToWorld(new THREE.Vector3(0.2, 1.0, 0.55));
     else if (name === "guichet") v = new THREE.Vector3(-2.5, 1.25, 1.45);
     else if (screens[name]) v = new THREE.Vector3().setFromMatrixPosition(screens[name].plane.matrixWorld);
     if (!v) return null;
     v.project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, visible: v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 };
   }
   function point(ms) { pointUntil = performance.now() + ms; }
-  const isOverview = () => current === "overview" && cam.t >= 1;
-  return { paint, go, celebrate, openSmall, point, isOverview, openAll: () => vault.smalls.forEach((sm, i) => setTimeout(() => openSmall(i), i * 350)), vault, project };
+  const isOverview = () => cam.t >= 1 && !busy && !introOn && (mode === "city" || current === "overview");
+  return { paint, go, visit, mode: () => mode, celebrate, openSmall, point, isOverview, openAll: () => vault.smalls.forEach((sm, i) => setTimeout(() => openSmall(i), i * 350)), vault, project };
 })();
 
 // ---------------------------------------------------------------------
@@ -1276,6 +1599,13 @@ const office = (() => {
 // ---------------------------------------------------------------------
 const guide = (() => {
   const el = $("guide"), txt = $("guideText");
+  const CITY_STEPS = [
+    { to: "coffre", text: "Bobo-Dioulasso : la Banque et tes soldes" },
+    { to: "ops", text: "Koudougou : chaque opération" },
+    { to: "analyse", text: "Banfora : ton analyse" },
+    { to: "overview", text: "Ouagadougou : ton bureau au Siège" },
+    { to: "#dock", text: "Touche une ville ou choisis ici" }
+  ];
   const STEPS = [
     { to: "coffre", text: "Touche le coffre : ton solde est dedans", point: true },
     { to: "ops", text: "Ici, chaque opération et son SMS" },
@@ -1296,8 +1626,8 @@ const guide = (() => {
   function show(to, text, ms) { target = to; txt.textContent = text; place(); clearTimeout(timer); timer = setTimeout(hide, ms); }
   function hide() { target = null; step = -1; el.classList.remove("on"); clearTimeout(timer); }
   function next() {
-    step++; if (step >= STEPS.length) { hide(); try { localStorage.setItem("flux_guide_vu", "1"); } catch (e) {} return; }
-    const st = STEPS[step]; target = st.to; txt.textContent = st.text; place();
+    step++; if (step >= (office.mode() === "city" ? CITY_STEPS : STEPS).length) { hide(); try { localStorage.setItem("flux_guide_vu", "1"); } catch (e) {} return; }
+    const st = (office.mode() === "city" ? CITY_STEPS : STEPS)[step]; target = st.to; txt.textContent = st.text; place();
     if (st.point) office.point(2600);
     clearTimeout(timer); timer = setTimeout(next, 2900);
   }
@@ -1306,7 +1636,7 @@ const guide = (() => {
   addEventListener("pointerdown", (e) => { if (!e.target.closest("#guideBtn")) hide(); }, true);
   return { tour, hide, show };
 })();
-$("guideBtn").addEventListener("click", () => { office.go("overview"); setTimeout(guide.tour, 1400); });
+$("guideBtn").addEventListener("click", () => { office.visit("ville"); setTimeout(guide.tour, 2600); });
 $("openAll").addEventListener("click", () => office.openAll());
 
 // ---------------------------------------------------------------------
@@ -1341,7 +1671,7 @@ onAuthStateChanged(auth, (user) => {
       const tx = fresh[0], isIn = tx.category === "ENTREE";
       toast(`Nouvelle opération : <b class="${isIn ? "gold" : ""}">${isIn ? "+" : "−"}${fcfa(tx.amount)}</b>${tx.counterparty_name ? " · " + esc(tx.counterparty_name) : ""}`);
       office.celebrate();
-      if (office.isOverview()) { guide.show("coffre", `${tx.provider ? tx.provider + " : " : ""}nouveau solde dans le coffre`, 3500); office.point(3000); }
+      if (office.isOverview()) { guide.show("coffre", `${tx.provider ? tx.provider + " : " : ""}nouveau solde à la Banque`, 3500); office.point(3000); }
     }
   }, () => { $("uidValue").textContent = user.uid; $("deniedView").classList.remove("hidden"); });
 });
