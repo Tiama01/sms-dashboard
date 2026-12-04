@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mes SMS financiers</title>
+<style>
+  :root {
+    --bg: #f5f5f4; --card: #ffffff; --ink: #1c1917; --muted: #78716c;
+    --line: #e7e5e4; --in: #15803d; --out: #b91c1c; --warn: #b45309; --accent: #1d4ed8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--ink); font-size: 15px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px;
+           padding: 14px 20px; background: var(--card); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 18px; margin: 0; }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px; }
+  button { font: inherit; border: 1px solid var(--line); background: var(--card); border-radius: 8px;
+           padding: 8px 14px; cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .muted { color: var(--muted); }
+  .hidden { display: none !important; }
+  .center { text-align: center; padding: 60px 20px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+  .filters input, .filters select { font: inherit; padding: 8px 10px; border: 1px solid var(--line);
+                                     border-radius: 8px; background: var(--card); }
+  .filters input { flex: 1; min-width: 200px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .card .label { font-size: 13px; color: var(--muted); }
+  .card .value { font-size: 22px; font-weight: 600; margin-top: 4px; }
+  .in { color: var(--in); } .out { color: var(--out); } .warn { color: var(--warn); }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 20px; }
+  section h2 { font-size: 16px; margin: 0; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); font-weight: 600; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  tr.tx { cursor: pointer; }
+  tr.tx:hover { background: #fafaf9; }
+  tr.raw td { background: #fafaf9; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px;
+              color: var(--muted); white-space: pre-wrap; }
+  .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #f5f5f4; }
+  .badge.in { background: #dcfce7; } .badge.out { background: #fee2e2; } .badge.warn { background: #fef3c7; }
+  .live { font-size: 12px; color: var(--in); }
+  code { background: #f5f5f4; padding: 2px 6px; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Mes SMS financiers <span id="live" class="live hidden">● en direct</span></h1>
+  <div id="userBox" class="hidden">
+    <span id="userEmail" class="muted"></span>
+    <button id="logoutBtn">Se déconnecter</button>
+  </div>
+</header>
+
+<main>
+  <div id="loginView" class="center hidden">
+    <p>Connecte-toi avec ton compte Google pour voir tes opérations.</p>
+    <button id="loginBtn" class="primary">Se connecter avec Google</button>
+  </div>
+
+  <div id="deniedView" class="center hidden">
+    <p><strong>Accès refusé par les règles Firebase.</strong></p>
+    <p>Ton identifiant (UID) est :</p>
+    <p><code id="uidValue"></code></p>
+    <p class="muted">Copie-le dans les règles de la base (<code>VOTRE_UID</code>), publie-les, puis recharge la page.</p>
+  </div>
+
+  <div id="appView" class="hidden">
+    <div class="filters">
+      <input id="search" type="search" placeholder="Rechercher un nom, un numéro, un montant, une référence…">
+      <select id="period">
+        <option value="all">Toute la période</option>
+        <option value="month">Ce mois-ci</option>
+        <option value="30">30 derniers jours</option>
+        <option value="7">7 derniers jours</option>
+      </select>
+      <select id="category">
+        <option value="all">Toutes les opérations</option>
+        <option value="ENTREE">Entrées</option>
+        <option value="DEPENSE">Dépenses</option>
+        <option value="A_VERIFIER">À vérifier</option>
+      </select>
+    </div>
+
+    <div class="cards">
+      <div class="card"><div class="label">Entrées</div><div id="sumIn" class="value in">0</div></div>
+      <div class="card"><div class="label">Dépenses (montants)</div><div id="sumOut" class="value out">0</div></div>
+      <div class="card"><div class="label">Frais + taxes</div><div id="sumFees" class="value">0</div></div>
+      <div class="card"><div class="label">Solde net de la période</div><div id="net" class="value">0</div></div>
+      <div class="card"><div class="label">Opérations</div><div id="count" class="value">0</div></div>
+      <div class="card"><div class="label">À vérifier</div><div id="toCheck" class="value warn">0</div></div>
+    </div>
+
+    <section>
+      <h2>Opérations <span id="dupInfo" class="muted" style="font-weight:400;font-size:13px"></span></h2>
+      <div class="scroll">
+        <table>
+          <thead><tr>
+            <th>Date</th><th>Sens</th><th>Opération</th><th>Correspondant</th>
+            <th class="num">Montant</th><th class="num">Frais + taxe</th><th class="num">Solde après</th><th>Source</th>
+          </tr></thead>
+          <tbody id="txBody"></tbody>
+        </table>
+      </div>
+      <p class="muted" style="padding:0 16px 12px;font-size:13px">Touche une ligne pour voir le SMS d'origine.</p>
+    </section>
+
+    <section>
+      <h2>Par correspondant</h2>
+      <div class="scroll">
+        <table>
+          <thead><tr>
+            <th>Correspondant</th><th>Numéro</th><th class="num">Opérations</th>
+            <th class="num">Reçu de lui</th><th class="num">Envoyé / payé</th>
+          </tr></thead>
+          <tbody id="cpBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Derniers soldes connus</h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Source</th><th>Compte</th><th class="num">Solde</th><th>Au</th></tr></thead>
+          <tbody id="balBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script type="module">
+// ======================================================================
+// 1. CONFIGURATION FIREBASE
+// Remplace cet objet par celui de la console :
+// Project settings > General > Your apps > Web app > SDK setup and configuration > Config
+// ======================================================================
+const firebaseConfig = {
+  apiKey: "A_REMPLACER",
+  authDomain: "modapp-d8bb6.firebaseapp.com",
+  databaseURL: "https://modapp-d8bb6-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "modapp-d8bb6",
+  appId: "A_REMPLACER"
+};
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+// PARSER START
+// Analyse d'un SMS financier. Ne devine jamais une valeur absente : null si non trouvé.
+function toNumber(s) {
+  if (s == null) return null;
+  s = String(s).trim().replace(/,/g, "").replace(/\.+$/, "");
+  if (s === "") return null;
+  const v = parseFloat(s);
+  return Number.isFinite(v) ? v : null;
+}
+
+function normalize(raw) {
+  return String(raw || "")
+    .normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .replace(/\s+/g, " ").trim();
+}
+
+// "BZ KAFANDO HAROUNA KAFANDO HAROUNA" -> "KAFANDO HAROUNA" (nom répété en fin de chaîne)
+function cleanMerchant(name) {
+  const words = name.trim().split(/\s+/);
+  for (let n = Math.floor(words.length / 2); n >= 1; n--) {
+    const tail = words.slice(-n).join(" ");
+    const before = words.slice(-2 * n, -n).join(" ");
+    if (tail.toUpperCase() === before.toUpperCase()) return tail;
+  }
+  return name.trim();
+}
+
+const MONTHS = { JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12 };
+
+function pad(n) { return String(n).padStart(2, "0"); }
+
+// Date de la transaction tirée du SMS lui-même, si présente
+function txDateFrom(text, reference) {
+  // Références du type PP261204.1145.79373836 : AAMMJJ.HHMM
+  const m = reference && reference.match(/^[A-Z]{2}(\d{2})(\d{2})(\d{2})\.(\d{2})(\d{2})/);
+  if (m) {
+    const [, yy, mo, dd, hh, mi] = m;
+    if (+mo >= 1 && +mo <= 12 && +dd >= 1 && +dd <= 31) return `20${yy}-${mo}-${dd}T${hh}:${mi}`;
+  }
+  // Format bancaire : "on 02-DEC-26"
+  const d = text.match(/\bon (\d{2})-([A-Z]{3})-(\d{2})\b/i);
+  if (d && MONTHS[d[2].toUpperCase()]) return `20${d[3]}-${pad(MONTHS[d[2].toUpperCase()])}-${d[1]}`;
+  return null;
+}
+
+// received_at envoyé par Shortcuts : "20261204-161800-123" (avec ou sans .txt)
+function parseReceivedAt(s) {
+  const m = String(s || "").match(/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/);
+  return m ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}` : null;
+}
+
+function parseSms(raw, receivedAtRaw) {
+  const t = normalize(raw);
+  const r = {
+    raw_message: raw, provider: null, category: "A_VERIFIER", direction: null, operation_type: null,
+    amount: null, fees: null, tax: null, total_debited: null, balance_after: null,
+    counterparty_name: null, counterparty_number: null, merchant: null, account: null,
+    reference: null, tx_date: null, received_at: parseReceivedAt(receivedAtRaw)
+  };
+
+  // Champs communs
+  const fees = t.match(/Frais\s*:\s*([\d.,]*)\s*FCFA/i);
+  if (fees) r.fees = toNumber(fees[1]);
+  const tax = t.match(/Taxe\s*:\s*([\d.,]*)\s*FCFA/i);
+  if (tax) r.tax = toNumber(tax[1]);
+  const bal = t.match(/solde[^0-9]*?(\d[\d.,]*)/i);
+  if (bal) r.balance_after = toNumber(bal[1]);
+  const ref1 = t.match(/(?:trans\s*id|id\s*trans)\s*:\s*([A-Z]{2}\d{6}\.\d{4}\.\d+)/i);
+  const ref2 = t.match(/REF\s*:\s*([A-Za-z0-9]+)/i);
+  r.reference = ref1 ? ref1[1] : (ref2 ? ref2[1] : null);
+  if (/orange money/i.test(t)) r.provider = "Orange Money";
+
+  let m;
+  if ((m = t.match(/votre paiement de ([\d.,]+) FCFA/i))) {
+    r.category = "DEPENSE"; r.direction = "sortie"; r.operation_type = "paiement marchand";
+    r.amount = toNumber(m[1]);
+    const mm = t.match(/\ba ACCEPTEUR (.+?) a ete effectue/i);
+    if (mm) { r.merchant = cleanMerchant(mm[1]); r.counterparty_name = r.merchant; }
+  } else if ((m = t.match(/vous avez recu ([\d.,]+) FCFA/i))) {
+    r.category = "ENTREE"; r.direction = "entree"; r.operation_type = "transfert entrant";
+    r.amount = toNumber(m[1]);
+    const c = t.match(/\bdu (\d{6,})\s*,\s*([^.]+?)\s*\./i);
+    if (c) { r.counterparty_number = c[1]; r.counterparty_name = c[2].trim(); }
+  } else if ((m = t.match(/vous avez transfere ([\d.,]+) FCFA/i))) {
+    r.category = "DEPENSE"; r.direction = "sortie"; r.operation_type = "transfert sortant";
+    r.amount = toNumber(m[1]);
+    const c = t.match(/au numero (\d{6,})\s*,\s*([^.]+?)\s*\./i);
+    if (c) { r.counterparty_number = c[1]; r.counterparty_name = c[2].trim(); }
+  } else if ((m = t.match(/^XOF ([\d.,]+) (Debit|Crdit|Credit)\b/i))) {
+    const credit = !/^debit$/i.test(m[2]);
+    r.category = credit ? "ENTREE" : "DEPENSE";
+    r.direction = credit ? "entree" : "sortie";
+    r.operation_type = credit ? "credit bancaire" : "debit bancaire";
+    r.amount = toNumber(m[1]);
+    r.provider = r.provider || "Ecobank";
+    const acc = t.match(/\bac ([0-9*]+)/i);
+    if (acc) r.account = acc[1];
+  }
+
+  if (!r.provider && r.reference && /^[A-Z]{2}\d{6}\./.test(r.reference)) r.provider = "Mobile money (à confirmer)";
+
+  if (r.category === "DEPENSE" && r.amount != null && (r.fees != null || r.tax != null)) {
+    r.total_debited = Math.round((r.amount + (r.fees || 0) + (r.tax || 0)) * 10000) / 10000;
+  }
+  r.tx_date = txDateFrom(t, r.reference);
+  return r;
+}
+
+// Supprime les doublons (même référence, sinon même texte)
+function dedupe(list) {
+  const seen = new Map(); let dups = 0;
+  for (const tx of list) {
+    const key = tx.reference || normalize(tx.raw_message);
+    if (seen.has(key)) { dups++; continue; }
+    seen.set(key, tx);
+  }
+  return { items: [...seen.values()], duplicates: dups };
+}
+// PARSER END
+
+// ======================================================================
+// 2. AFFICHAGE
+// ======================================================================
+const $ = (id) => document.getElementById(id);
+const fmt = (v) => v == null ? "" : new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(v);
+const fcfa = (v) => v == null ? "" : fmt(v) + " F";
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const sortDate = (tx) => tx.tx_date || tx.received_at || "";
+function showDate(tx) {
+  const d = sortDate(tx);
+  if (!d) return '<span class="muted">inconnue</span>';
+  const [day, time] = d.split("T");
+  const [y, mo, dd] = day.split("-");
+  return `${dd}/${mo}/${y}${time ? " " + time.slice(0, 5) : ""}` + (tx.tx_date ? "" : ' <span class="muted">(réception)</span>');
+}
+
+let all = [];
+let duplicates = 0;
+
+function inPeriod(tx, period) {
+  if (period === "all") return true;
+  const d = sortDate(tx);
+  if (!d) return false;
+  const date = new Date(d);
+  const now = new Date();
+  if (period === "month") return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
+  return (now - date) / 864e5 <= Number(period);
+}
+
+function render() {
+  const q = $("search").value.trim().toLowerCase();
+  const period = $("period").value;
+  const cat = $("category").value;
+  const list = all.filter(tx =>
+    inPeriod(tx, period) &&
+    (cat === "all" || tx.category === cat) &&
+    (!q || [tx.counterparty_name, tx.counterparty_number, tx.merchant, tx.reference, tx.amount, tx.raw_message]
+            .some(v => String(v ?? "").toLowerCase().includes(q)))
+  );
+
+  let sIn = 0, sOut = 0, sFees = 0, check = 0;
+  for (const tx of list) {
+    if (tx.category === "ENTREE") sIn += tx.amount || 0;
+    if (tx.category === "DEPENSE") sOut += tx.amount || 0;
+    sFees += (tx.fees || 0) + (tx.tax || 0);
+    if (tx.category === "A_VERIFIER") check++;
+  }
+  $("sumIn").textContent = fcfa(sIn);
+  $("sumOut").textContent = fcfa(sOut);
+  $("sumFees").textContent = fcfa(sFees);
+  const net = sIn - sOut - sFees;
+  $("net").textContent = (net > 0 ? "+" : "") + fcfa(net);
+  $("net").className = "value " + (net >= 0 ? "in" : "out");
+  $("count").textContent = list.length;
+  $("toCheck").textContent = check;
+  $("dupInfo").textContent = duplicates ? `· ${duplicates} doublon(s) ignoré(s)` : "";
+
+  $("txBody").innerHTML = list.map((tx, i) => {
+    const sens = tx.category === "ENTREE" ? '<span class="badge in">Entrée</span>'
+               : tx.category === "DEPENSE" ? '<span class="badge out">Sortie</span>'
+               : '<span class="badge warn">À vérifier</span>';
+    const who = [tx.counterparty_name, tx.counterparty_number].filter(Boolean).join(" · ") || (tx.account ? "Compte " + tx.account : "");
+    const ft = (tx.fees == null && tx.tax == null) ? "" : fcfa((tx.fees || 0) + (tx.tax || 0));
+    const cls = tx.category === "ENTREE" ? "in" : tx.category === "DEPENSE" ? "out" : "";
+    return `<tr class="tx" data-i="${i}">
+      <td>${showDate(tx)}</td><td>${sens}</td><td>${esc(tx.operation_type || "")}</td><td>${esc(who)}</td>
+      <td class="num ${cls}">${fcfa(tx.amount)}</td><td class="num">${ft}</td>
+      <td class="num">${fcfa(tx.balance_after)}</td><td>${esc(tx.provider || "")}</td></tr>
+      <tr class="raw hidden" id="raw-${i}"><td colspan="8">${esc(tx.raw_message)}${tx.reference ? "\nRéf. " + esc(tx.reference) : ""}</td></tr>`;
+  }).join("") || '<tr><td colspan="8" class="muted">Aucune opération pour ces critères.</td></tr>';
+
+  document.querySelectorAll("tr.tx").forEach(row =>
+    row.addEventListener("click", () => $("raw-" + row.dataset.i).classList.toggle("hidden")));
+
+  // Par correspondant
+  const cp = new Map();
+  for (const tx of list) {
+    if (!tx.counterparty_name && !tx.counterparty_number) continue;
+    const key = tx.counterparty_number || tx.counterparty_name.toUpperCase();
+    const e = cp.get(key) || { name: tx.counterparty_name, number: tx.counterparty_number, n: 0, recu: 0, envoye: 0 };
+    e.n++;
+    if (tx.category === "ENTREE") e.recu += tx.amount || 0;
+    if (tx.category === "DEPENSE") e.envoye += tx.amount || 0;
+    cp.set(key, e);
+  }
+  $("cpBody").innerHTML = [...cp.values()].sort((a, b) => (b.recu + b.envoye) - (a.recu + a.envoye))
+    .map(e => `<tr><td>${esc(e.name || "")}</td><td>${esc(e.number || "")}</td><td class="num">${e.n}</td>
+      <td class="num in">${e.recu ? fcfa(e.recu) : ""}</td><td class="num out">${e.envoye ? fcfa(e.envoye) : ""}</td></tr>`)
+    .join("") || '<tr><td colspan="5" class="muted">Aucun correspondant identifié.</td></tr>';
+
+  // Derniers soldes (sur toutes les données, pas seulement le filtre)
+  const bal = new Map();
+  for (const tx of [...all].sort((a, b) => sortDate(a).localeCompare(sortDate(b)))) {
+    if (tx.balance_after == null) continue;
+    bal.set((tx.provider || "?") + "|" + (tx.account || ""), tx);
+  }
+  $("balBody").innerHTML = [...bal.values()].map(tx =>
+    `<tr><td>${esc(tx.provider || "Non identifié")}</td><td>${esc(tx.account || "")}</td>
+     <td class="num">${fcfa(tx.balance_after)}</td><td>${showDate(tx)}</td></tr>`).join("")
+    || '<tr><td colspan="4" class="muted">Aucun solde trouvé.</td></tr>';
+}
+
+["search", "period", "category"].forEach(id => $(id).addEventListener("input", render));
+
+// ======================================================================
+// 3. CONNEXION + LECTURE EN TEMPS RÉEL
+// ======================================================================
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+let unsubscribe = null;
+
+$("loginBtn").addEventListener("click", () => signInWithPopup(auth, new GoogleAuthProvider())
+  .catch(e => alert("Connexion impossible : " + e.message)));
+$("logoutBtn").addEventListener("click", () => signOut(auth));
+
+onAuthStateChanged(auth, (user) => {
+  if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+  ["loginView", "deniedView", "appView", "userBox", "live"].forEach(id => $(id).classList.add("hidden"));
+  if (!user) { $("loginView").classList.remove("hidden"); return; }
+
+  $("userBox").classList.remove("hidden");
+  $("userEmail").textContent = user.email || "";
+  unsubscribe = onValue(ref(db, "sms_inbox"), (snap) => {
+    const val = snap.val() || {};
+    const parsed = Object.entries(val).map(([id, e]) => ({ id, ...parseSms(e.raw_message, e.received_at) }));
+    const d = dedupe(parsed.sort((a, b) => sortDate(a).localeCompare(sortDate(b))));
+    all = d.items.sort((a, b) => sortDate(b).localeCompare(sortDate(a)));
+    duplicates = d.duplicates;
+    $("appView").classList.remove("hidden");
+    $("live").classList.remove("hidden");
+    render();
+  }, (err) => {
+    $("uidValue").textContent = user.uid;
+    $("deniedView").classList.remove("hidden");
+    console.error(err);
+  });
+});
+</script>
+</body>
+</html>
