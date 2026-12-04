@@ -151,6 +151,15 @@
   .guide .bubble { position: absolute; left: 50px; top: 54px; width: max-content; max-width: 230px; padding: 9px 13px; border-radius: 12px;
                    background: var(--gold); color: #1a1406; font-weight: 700; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
   .guide.flip .bubble { left: auto; right: 40px; }
+  .gate .portrait { display: block; width: 100%; max-width: 220px; height: auto; margin: -8px auto 18px; border-radius: 16px;
+                    border: 1px solid var(--line); box-shadow: 0 0 0 4px rgba(216,177,94,.25); }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold); }
+  @media (max-width: 520px) { .avatar { display: none; } }
+  .safetag { position: fixed; z-index: 7; transform: translate(-50%, -100%); pointer-events: none; padding: 6px 10px; border-radius: 10px;
+             background: rgba(15,20,36,.92); border: 1px solid var(--pc, var(--gold)); font-size: 13px; font-weight: 700; white-space: nowrap;
+             animation: pop .5s cubic-bezier(.2,1.4,.4,1); }
+  .safetag b { display: block; font-size: 16px; color: var(--gold); }
+  @keyframes pop { from { transform: translate(-50%, -60%) scale(.6); opacity: 0; } }
   /* connexion */
   .gate { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: rgba(15,20,36,.35); }
   .gate .card { width: 100%; max-width: 420px; padding: 30px 24px; border-radius: 24px; background: var(--panel); border: 1px solid var(--line); text-align: center; backdrop-filter: blur(10px); }
@@ -181,6 +190,7 @@
       <button class="chip" data-period="month" aria-pressed="false">Mois</button>
       <button class="chip" data-period="all" aria-pressed="false">Tout</button>
     </div>
+    <img id="avatar" class="avatar hidden" src="assets/avatar.jpg" alt="" width="36" height="36">
     <button id="guideBtn" class="btn hidden" title="Revoir la visite guidée" aria-label="Revoir la visite guidée">?</button>
     <button id="logoutBtn" class="btn hidden" title="Se déconnecter">Sortir</button>
   </div>
@@ -243,6 +253,7 @@
 
 <section id="loginView" class="gate hidden">
   <div class="card">
+    <img class="portrait" src="assets/portrait.jpg" alt="Portrait en silhouette, costume et lunettes" width="700" height="875">
     <h1>Bienvenue au bureau</h1>
     <p>Tes SMS financiers arrivent ici en direct : soldes, opérations, et avec qui tu échanges.</p>
     <button id="loginBtn" class="btn main">Se connecter avec Google</button>
@@ -256,6 +267,7 @@
   </div>
 </section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="safeTags"></div>
 <div class="guide" id="guide" aria-hidden="true">
   <svg class="hand" viewBox="0 0 64 64" width="56" height="56"><path d="M24 6c3 0 5 2 5 5v17l2-1c2-1 5 0 6 2l1 1 2-1c2-1 5 0 6 2l1 1 1-.5c2-1 5 0 6 2.5v13c0 8-6 14-14 14h-6c-5 0-9-2-12-6L10 40c-2-2-1-5 1-6 2-2 5-1 7 1l1 1V11c0-3 2-5 5-5z" fill="#f2f3f7" stroke="#0f1424" stroke-width="2.5" stroke-linejoin="round"/></svg>
   <div class="bubble" id="guideText"></div>
@@ -768,20 +780,32 @@ const office = (() => {
     [-0.1, 0.1].forEach(lx => { add(cap(0.075, 0.3), m.pants, lx, 0.53, 0.2, g).rotation.x = Math.PI / 2; add(cap(0.065, 0.32), m.pants, lx, 0.3, 0.4, g); add(box(0.1, 0.07, 0.22), m.shoe, lx, 0.04, 0.45, g); });
     const torso = new THREE.Group(); torso.position.set(0, 0.55, 0.02); g.add(torso);
     add(cap(0.19, 0.34), m.shirt, 0, 0.36, 0, torso);
+    if (look.suit) {
+      const white = mat(0xf1f2f5, 0.6);
+      add(new THREE.CylinderGeometry(0.085, 0.11, 0.07, 18), white, 0, 0.7, 0.01, torso);                  // col de chemise
+      add(box(0.11, 0.2, 0.02), white, 0, 0.56, 0.175, torso).rotation.x = -0.12;                          // plastron
+      add(box(0.045, 0.19, 0.022), mat(look.tie || 0x14161d, 0.5), 0, 0.55, 0.188, torso).rotation.x = -0.12; // cravate
+    }
     const head = new THREE.Group(); head.position.set(0, 0.82, 0.04); torso.add(head);
     add(new THREE.CylinderGeometry(0.055, 0.065, 0.1, 12), m.skin, 0, -0.12, 0, head);
     add(sph(0.14), m.skin, 0, 0, 0, head);
     [-0.14, 0.14].forEach(ex => add(sph(0.035), m.skin, ex, -0.01, 0, head));
     if (look.curly) for (let i = 0; i < 26; i++) { const th = (i / 26) * Math.PI * 4.6, ph = 0.25 + (i % 7) / 7 * 1.25; add(sph(0.055), m.hair, Math.sin(ph) * Math.cos(th) * 0.13, Math.cos(ph) * 0.13 + 0.03, Math.sin(ph) * Math.sin(th) * 0.13 - 0.03, head); }
     else { add(new THREE.SphereGeometry(0.148, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), m.hair, 0, 0.015, -0.01, head).rotation.x = -0.35; add(sph(0.08), m.hair, 0, 0.1, -0.13, head); }
+    if (look.glasses) {
+      const gm = mat(0xc9ced8, 0.2, 0.9);
+      [-0.055, 0.055].forEach(ex => { const r = add(new THREE.TorusGeometry(0.034, 0.005, 8, 24), gm, ex, 0.01, 0.137, head); r.scale.set(1.15, 0.8, 1); r.castShadow = false; });
+      add(box(0.04, 0.006, 0.006), gm, 0, 0.012, 0.138, head).castShadow = false;
+      [-0.135, 0.135].forEach(ex => add(box(0.006, 0.006, 0.13), gm, ex, 0.015, 0.075, head).castShadow = false);
+    }
     function arm(side) { const sh = new THREE.Group(); sh.position.set(side * 0.24, 0.6, 0); torso.add(sh); add(cap(0.06, 0.24), m.shirt, 0, -0.15, 0, sh);
       const el = new THREE.Group(); el.position.set(0, -0.3, 0); sh.add(el); add(cap(0.052, 0.22), m.shirt, 0, -0.13, 0, el); add(sph(0.055), m.skin, 0, -0.29, 0, el); return { sh, el }; }
     return { g, torso, head, L: arm(-1), R: arm(1) };
   }
   const PZ = DESK_Z + 0.95;
   chair(-0.85, PZ + 0.02); chair(0.95, PZ + 0.02);
-  const P1 = person(-0.85, PZ, { skin: 0x6b432d, shirt: 0x2f3a5c, pants: 0x1c2131, hair: 0x15110e, curly: true });
-  const P2 = person(0.95, PZ, { skin: 0x8a5a3c, shirt: 0x6d7385, pants: 0x262b3a, hair: 0x1b1410, curly: false });
+  const P1 = person(-0.85, PZ, { skin: 0x4a2e1f, shirt: 0x15171d, pants: 0x15171d, hair: 0x0d0b0a, curly: true, suit: true, glasses: true });
+  const P2 = person(0.95, PZ, { skin: 0x6b4430, shirt: 0x2b2f38, pants: 0x1e2128, hair: 0x120e0c, curly: false, suit: true, tie: 0x8a6d2c });
   // ---- l'agence : guichet, compteuse, client, afficheur, coffre, distributeur, horloge
   const bank = {};
   {
@@ -794,7 +818,7 @@ const office = (() => {
     add(box(0.05, 0.04, 1.92), M.gold, GX + 0.22, 1.84, GZ).castShadow = false;
     add(new THREE.CylinderGeometry(0.2, 0.22, 0.55, 16), M.chair, GX - 0.55, 0.28, GZ);          // tabouret
     // guichetière, face au client
-    bank.teller = person(GX - 0.55, GZ, { skin: 0x5c3a28, shirt: 0xd8b15e, pants: 0x1c2131, hair: 0x120e0c, curly: true }, Math.PI / 2);
+    bank.teller = person(GX - 0.55, GZ, { skin: 0x5c3a28, shirt: 0x1d2030, pants: 0x1c2131, hair: 0x120e0c, curly: true, suit: true, tie: 0xd8b15e, glasses: true }, Math.PI / 2);
     bank.teller.g.position.y = 0.06;
     // compteuse de billets sur le guichet
     const mc = new THREE.Group(); mc.position.set(GX - 0.05, 1.1, GZ - 0.5); scene.add(mc);
@@ -896,6 +920,14 @@ const office = (() => {
     vault.notes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.15, 0.003, 0.075), new THREE.MeshStandardMaterial({ color: 0xcfc29a, roughness: 0.75 }), 160);
     vault.notes.count = 0; vault.notes.frustumCulled = false; scene.add(vault.notes);
   }
+  {
+    const frame = new THREE.Group(); frame.position.set(2.45, 2.5, ROOM.back + 0.05); scene.add(frame);
+    add(box(0.74, 0.9, 0.05), M.gold, 0, 0, 0, frame).castShadow = false;
+    const tex = new THREE.TextureLoader().load("assets/portrait.jpg"); tex.colorSpace = THREE.SRGBColorSpace;
+    const pic = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.8), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5 }));
+    pic.position.z = 0.03; frame.add(pic);
+    const spot = new THREE.SpotLight(0xffe2b0, 3, 2.5, 0.5, 0.6); spot.position.set(2.45, 3.25, ROOM.back + 0.6); spot.target = pic; scene.add(spot);
+  }
   function drawPlate(total, show) {
     const c = vault.plateCtx; c.fillStyle = "#0f1424"; c.fillRect(0, 0, 1024, 300);
     c.strokeStyle = "#d8b15e"; c.lineWidth = 8; c.strokeRect(8, 8, 1008, 284);
@@ -905,7 +937,7 @@ const office = (() => {
   }
   function buildSmalls(ws) {
     const keys = ws.map(w => w.key + ":" + w.balance).join("|"); if (keys === vault.keys) return; vault.keys = keys;
-    vault.smalls.forEach(sm => vault.body.remove(sm.g)); vault.smalls = [];
+    vault.smalls.forEach(sm => { vault.body.remove(sm.g); if (sm.tag) sm.tag.remove(); }); vault.smalls = [];
     const list = ws.slice(0, 6), perRow = 3, cw = 0.34;
     list.forEach((w, i) => {
       const row = Math.floor(i / perRow), col = i % perRow, n = Math.min(perRow, list.length - row * perRow);
@@ -913,8 +945,15 @@ const office = (() => {
       const color = new THREE.Color(provOf(w.name).c);
       const shell = mat(0x3b4150, 0.35, 0.8);
       add(box(cw, 0.3, 0.3), shell, 0, 0.15, 0, g);
-      // billets rangés à l'intérieur
-      for (let k = 0; k < 4; k++) add(box(0.22, 0.012, 0.12), M.book[1], 0, 0.02 + k * 0.014, 0.02, g).castShadow = false;
+      // à l'intérieur : la plaque du solde, visible quand la porte s'ouvre
+      const ic = document.createElement("canvas"); ic.width = 320; ic.height = 280; const ix = ic.getContext("2d");
+      ix.fillStyle = "#0f1424"; ix.fillRect(0, 0, 320, 280); ix.fillStyle = provOf(w.name).c; ix.fillRect(0, 0, 320, 16);
+      ix.fillStyle = "#8e94a9"; ix.font = '700 34px "Manrope", system-ui, sans-serif'; ix.textAlign = "center"; ix.fillText(w.name.length > 14 ? w.name.slice(0, 13) + "…" : w.name, 160, 86);
+      ix.fillStyle = "#d8b15e"; ix.font = `800 ${fcfa(w.balance).length > 10 ? 48 : 58}px "Manrope", system-ui, sans-serif`; ix.fillText(fcfa(w.balance), 160, 170);
+      ix.fillStyle = "#8e94a9"; ix.font = '600 26px "Manrope", system-ui, sans-serif'; ix.fillText("solde", 160, 226);
+      const it = new THREE.CanvasTexture(ic); it.colorSpace = THREE.SRGBColorSpace;
+      const inside = new THREE.Mesh(new THREE.PlaneGeometry(cw * 0.9, 0.27), new THREE.MeshBasicMaterial({ map: it, toneMapped: false }));
+      inside.position.set(0, 0.15, 0.1515); inside.userData.small = i; g.add(inside);
       const door = new THREE.Group(); door.position.set(-cw / 2, 0, 0.151); g.add(door);
       const face = add(box(cw, 0.3, 0.03), mat(color.getHex(), 0.4, 0.4), cw / 2, 0.15, 0.015, door);
       const tc = document.createElement("canvas"); tc.width = 256; tc.height = 220; const tx = tc.getContext("2d");
@@ -924,7 +963,7 @@ const office = (() => {
       const tag = new THREE.Mesh(new THREE.PlaneGeometry(cw * 0.86, 0.26), new THREE.MeshBasicMaterial({ map: tt, transparent: true, toneMapped: false }));
       tag.position.set(cw / 2, 0.15, 0.032); door.add(tag);
       [face, tag].forEach(o => o.userData.small = i);
-      vault.smalls.push({ g, door, open: 0, target: 0, wallet: w, color });
+      vault.smalls.push({ g, door, open: 0, target: 0, wallet: w, color, tag: null });
     });
   }
   function burst(sm) {
@@ -936,6 +975,14 @@ const office = (() => {
     if (vault.parts.length > 160) vault.parts.splice(0, vault.parts.length - 160);
   }
   const vdummy = new THREE.Object3D();
+  function placeTags() {
+    vault.smalls.forEach(sm => {
+      if (!sm.tag) return;
+      if (sm.target < 1) { sm.tag.remove(); sm.tag = null; return; }
+      const v = new THREE.Vector3(0, 0.36, 0.15).applyMatrix4(sm.g.matrixWorld).project(camera);
+      sm.tag.style.left = (v.x + 1) / 2 * innerWidth + "px"; sm.tag.style.top = (1 - v.y) / 2 * innerHeight + "px";
+    });
+  }
   function vaultTick(dt) {
     vault.open += (vault.target - vault.open) * Math.min(1, dt * 3);
     vault.door.rotation.y = -vault.open * 1.85;
@@ -955,7 +1002,11 @@ const office = (() => {
     const sm = vault.smalls[i]; if (!sm) return;
     if (vault.target < 1) { vault.target = 1; setTimeout(() => openSmall(i), 700); return; }
     sm.g.updateWorldMatrix(true, false);
-    if (sm.target < 1) { sm.target = 1; setTimeout(() => burst(sm), reduceMotion ? 0 : 220); }
+    if (sm.target < 1) {
+      sm.target = 1; setTimeout(() => burst(sm), reduceMotion ? 0 : 220);
+      if (!sm.tag) { sm.tag = document.createElement("div"); sm.tag.className = "safetag"; sm.tag.style.setProperty("--pc", provOf(sm.wallet.name).c);
+        sm.tag.innerHTML = `${esc(sm.wallet.name)}<b>${fcfa(sm.wallet.balance)}</b>`; $("safeTags").appendChild(sm.tag); }
+    }
     revealWallet(sm.wallet.key);
   }
 
@@ -1203,6 +1254,7 @@ const office = (() => {
     P1.g.visible = P2.g.visible = !hidePeople;
     if (!reduceMotion) pose(t); else if (first) pose(0);
     renderer.render(scene, camera);
+    placeTags();
     if (panelOpen) placePanel();
     if (first) { first = false; const l = $("loading"); l.style.opacity = 0; setTimeout(() => l.remove(), 600); }
   });
@@ -1269,7 +1321,7 @@ $("logoutBtn").addEventListener("click", () => signOut(auth));
 
 onAuthStateChanged(auth, (user) => {
   if (unsubscribe) { unsubscribe(); unsubscribe = null; }
-  ["loginView", "deniedView", "dock", "periodPill", "logoutBtn", "live", "guideBtn"].forEach(id => $(id).classList.add("hidden"));
+  ["loginView", "deniedView", "dock", "periodPill", "logoutBtn", "live", "guideBtn", "avatar"].forEach(id => $(id).classList.add("hidden"));
   knownIds = null;
   if (!user) { office.go("overview"); $("loginView").classList.remove("hidden"); return; }
   $("logoutBtn").classList.remove("hidden");
@@ -1281,7 +1333,7 @@ onAuthStateChanged(auth, (user) => {
     freshIds = new Set(); if (knownIds) for (const tx of all) if (!knownIds.has(tx.id)) freshIds.add(tx.id);
     knownIds = new Set(all.map(t => t.id));
     const firstLoad = $("dock").classList.contains("hidden");
-    ["dock", "periodPill", "live", "guideBtn"].forEach(id => $(id).classList.remove("hidden"));
+    ["dock", "periodPill", "live", "guideBtn", "avatar"].forEach(id => $(id).classList.remove("hidden"));
     render();
     if (firstLoad) { let seen = false; try { seen = localStorage.getItem("flux_guide_vu") === "1"; } catch (e) {} if (!seen) setTimeout(guide.tour, 1800); }
     const fresh = all.filter(t => freshIds.has(t.id));
