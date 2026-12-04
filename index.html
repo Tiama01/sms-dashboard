@@ -143,17 +143,19 @@
 // Project settings > General > Your apps > Web app > SDK setup and configuration > Config
 // ======================================================================
 const firebaseConfig = {
-  apiKey: "A_REMPLACER",
+  apiKey: "AIzaSyDOWOSDZ1rZrFz1QAClIl-S0ZJ95XlpOMc",
   authDomain: "modapp-d8bb6.firebaseapp.com",
   databaseURL: "https://modapp-d8bb6-default-rtdb.europe-west1.firebasedatabase.app",
   projectId: "modapp-d8bb6",
-  appId: "A_REMPLACER"
+  storageBucket: "modapp-d8bb6.firebasestorage.app",
+  messagingSenderId: "208514508127",
+  appId: "1:208514508127:web:fd55da4658085dd11a82ea"
 };
 
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
-  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 
 // PARSER START
 // Analyse d'un SMS financier. Ne devine jamais une valeur absente : null si non trouvé.
