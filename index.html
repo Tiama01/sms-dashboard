@@ -114,8 +114,43 @@
   .people .s { display: block; font-size: 12px; color: var(--muted); font-weight: 500; }
   .people .v { text-align: right; font-size: 13px; white-space: nowrap; }
   .people .track { grid-column: 1 / -1; display: flex; height: 4px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,.05); }
+  .prov { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 26px; height: 26px; border-radius: 8px;
+          font-size: 10.5px; font-weight: 800; letter-spacing: .02em; color: #10131f; margin-right: 10px; vertical-align: middle; }
+  .tx .who { display: flex; align-items: center; }
+  .tx .who .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .wallets li { border-left: 4px solid var(--pc, var(--line)); }
+  .wallets .flow { display: block; font-size: 12.5px; color: var(--muted); font-weight: 500; }
+  .seg .chip .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+  .accounts { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 12px; }
+  .accounts li { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; }
+  .accounts .bars { grid-column: 1 / -1; display: grid; gap: 3px; }
+  .accounts .bars span { display: block; height: 6px; border-radius: 6px; }
   .people .track span:first-child { background: var(--gold); } .people .track span:last-child { background: var(--silver); }
 
+  /* carte du coffre */
+  .vaultcard { position: fixed; z-index: 6; left: 16px; top: calc(68px + env(safe-area-inset-top)); width: 360px; max-height: calc(100vh - 160px);
+               display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+               opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .4s, transform .4s; }
+  .vaultcard.open { opacity: 1; transform: none; pointer-events: auto; }
+  .vaultcard header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 6px; }
+  .vaultcard h2 { margin: 0; font-size: 17px; font-weight: 800; }
+  .vaultcard .x { border: 0; background: rgba(255,255,255,.06); border-radius: 50%; width: 30px; height: 30px; cursor: pointer; font-size: 18px; line-height: 1; }
+  .vaultcard .body { overflow: auto; padding: 0 16px 16px; overscroll-behavior: contain; }
+  .wallets li { cursor: pointer; }
+  .vaultcard .period b { font-size: 15px; }
+  .wallets li.locked .v, .wallets li.locked .flow { filter: blur(7px); user-select: none; }
+  .wallets li.locked .v::after { content: ""; }
+  @media (max-width: 899px) {
+    .vaultcard { left: 8px; right: 8px; width: auto; top: auto; bottom: calc(70px + env(safe-area-inset-bottom)); max-height: 46vh; border-radius: 18px; }
+  }
+  /* main guide */
+  .guide { position: fixed; z-index: 15; left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity .3s, transform .9s cubic-bezier(.45,.05,.2,1); }
+  .guide.on { opacity: 1; }
+  .guide .hand { display: block; transform: rotate(-18deg); filter: drop-shadow(0 6px 10px rgba(0,0,0,.45)); animation: tap 1.1s ease-in-out infinite; transform-origin: 30% 10%; }
+  @keyframes tap { 0%, 100% { transform: rotate(-18deg) translateY(0); } 50% { transform: rotate(-18deg) translateY(-9px) scale(.96); } }
+  .guide .bubble { position: absolute; left: 50px; top: 54px; width: max-content; max-width: 230px; padding: 9px 13px; border-radius: 12px;
+                   background: var(--gold); color: #1a1406; font-weight: 700; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+  .guide.flip .bubble { left: auto; right: 40px; }
   /* connexion */
   .gate { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: rgba(15,20,36,.35); }
   .gate .card { width: 100%; max-width: 420px; padding: 30px 24px; border-radius: 24px; background: var(--panel); border: 1px solid var(--line); text-align: center; backdrop-filter: blur(10px); }
@@ -146,23 +181,27 @@
       <button class="chip" data-period="month" aria-pressed="false">Mois</button>
       <button class="chip" data-period="all" aria-pressed="false">Tout</button>
     </div>
+    <button id="guideBtn" class="btn hidden" title="Revoir la visite guidée" aria-label="Revoir la visite guidée">?</button>
     <button id="logoutBtn" class="btn hidden" title="Se déconnecter">Sortir</button>
   </div>
 </header>
 
 <nav class="dock hidden" id="dock" aria-label="Aller à un écran">
   <button data-go="overview" aria-current="true">Bureau</button>
-  <button data-go="soldes" aria-current="false">Soldes</button>
+  <button data-go="coffre" aria-current="false">Coffre</button>
   <button data-go="ops" aria-current="false">Opérations</button>
   <button data-go="analyse" aria-current="false">Analyse</button>
 </nav>
 
-<!-- écran mural -->
-<section class="screen" id="scr-soldes" aria-label="Soldes">
-  <header><h2>Mes soldes maintenant</h2><button class="x" data-close aria-label="Revenir au bureau">×</button></header>
+<!-- carte du coffre -->
+<section class="vaultcard" id="vaultCard" aria-label="Coffre des soldes">
+  <header><h2>Le coffre</h2><button class="x" data-close aria-label="Revenir au bureau">×</button></header>
   <div class="body">
+    <span class="muted" style="font-size:13px">Solde total</span>
     <div class="total" id="balTotal">—</div>
+    <p class="hint" style="margin:-6px 0 12px">Touche un petit coffre (ou une ligne) pour l'ouvrir.</p>
     <ul class="wallets" id="wallets"></ul>
+    <button class="btn" id="openAll" style="margin-bottom:14px">Tout ouvrir</button>
     <div class="period">
       <div><span id="periodName">Entrées, 30 j</span><b class="gold" id="sumIn">0 F</b></div>
       <div><span>Sorties</span><b id="sumOut">0 F</b></div>
@@ -183,6 +222,7 @@
         <button class="chip" data-cat="DEPENSE" aria-pressed="false">Sorties</button>
         <button class="chip" data-cat="A_VERIFIER" aria-pressed="false">À vérifier</button>
       </div>
+      <div class="seg" role="group" aria-label="Compte" id="provSeg"></div>
       <label class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input id="search" type="search" placeholder="Nom, numéro, montant…" aria-label="Rechercher"></label>
       <span id="dayFilter" class="dayfilter hidden"><span id="dayFilterText"></span><button id="dayClear" aria-label="Retirer le filtre du jour">×</button></span>
@@ -197,7 +237,7 @@
   <header><h2>Analyse</h2><button class="x" data-close aria-label="Revenir au bureau">×</button></header>
   <div class="body analyse">
     <div><h3>Jour par jour</h3><div class="chart" id="chart"></div><p class="hint" id="chartTip">Touche une barre : la liste des opérations se filtre sur ce jour.</p></div>
-    <div><h3>Avec qui</h3><ul class="people" id="people"></ul></div>
+    <div><h3>Par compte</h3><ul class="accounts" id="accounts"></ul><h3>Avec qui</h3><ul class="people" id="people"></ul></div>
   </div>
 </section>
 
@@ -216,6 +256,10 @@
   </div>
 </section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="guide" id="guide" aria-hidden="true">
+  <svg class="hand" viewBox="0 0 64 64" width="56" height="56"><path d="M24 6c3 0 5 2 5 5v17l2-1c2-1 5 0 6 2l1 1 2-1c2-1 5 0 6 2l1 1 1-.5c2-1 5 0 6 2.5v13c0 8-6 14-14 14h-6c-5 0-9-2-12-6L10 40c-2-2-1-5 1-6 2-2 5-1 7 1l1 1V11c0-3 2-5 5-5z" fill="#f2f3f7" stroke="#0f1424" stroke-width="2.5" stroke-linejoin="round"/></svg>
+  <div class="bubble" id="guideText"></div>
+</div>
 
 <script type="module">
 const firebaseConfig = {
@@ -308,6 +352,39 @@ function parseSms(raw, receivedAtRaw) {
   if (/orange money/i.test(t)) r.provider = "Orange Money";
 
   let m;
+  // Coris Money : montants en "F", référence "TID", date jj/mm/aaaa hh:mm:ss
+  const coris = /\bTID\s*:?\s*\d/i.test(t) && /\d\s*F\b/.test(t);
+  if (coris) {
+    r.provider = "Coris Money";
+    const tid = t.match(/\bTID\s*:?\s*([0-9]+\.[A-Z0-9]+\.[0-9]+)/i);
+    if (tid) r.reference = tid[1];
+    const fee = t.match(/Frais\s*:\s*([\d.,]+)\s*F\b/i);
+    r.fees = fee ? toNumber(fee[1]) : null;
+    r.tax = null;
+    const dt = t.match(/\ble (\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})(?::(\d{2}))?/i);
+    if (dt) r.tx_date = `${dt[3]}-${dt[2]}-${dt[1]}T${dt[4]}:${dt[5]}${dt[6] ? ":" + dt[6] : ""}`;
+    if ((m = t.match(/vous avez recu de (.+?) ([\d.,]+)\s*F\b/i))) {
+      r.category = "ENTREE"; r.direction = "entree"; r.operation_type = "transfert entrant";
+      r.counterparty_name = m[1].trim(); r.amount = toNumber(m[2]);
+    } else if ((m = t.match(/vous avez recu ([\d.,]+)\s*F de (.+?) le \d{2}\//i))) {
+      r.category = "ENTREE"; r.direction = "entree"; r.operation_type = "transfert entrant";
+      r.amount = toNumber(m[1]);
+      const who = m[2].trim(), parts = who.match(/^([\d ]{6,}?)\s*-\s*(.+)$/);
+      if (parts) { r.counterparty_number = parts[1].trim(); r.counterparty_name = parts[2].trim(); } else r.counterparty_name = who;
+    } else if ((m = t.match(/vous avez envoye depuis votre compte (.+?) ([\d.,]+)\s*F\b/i))) {
+      r.category = "DEPENSE"; r.direction = "sortie"; r.operation_type = "transfert sortant";
+      r.counterparty_name = m[1].trim(); r.amount = toNumber(m[2]);
+      const tot = t.match(/Total\s*:\s*([\d.,]+)\s*F\b/i);
+      if (tot) r.total_debited = toNumber(tot[1]);
+    } else if ((m = t.match(/vous avez envoye ([\d.,]+)\s*F (?:a|au|vers) (.+?)(?:,| le \d)/i))) {
+      r.category = "DEPENSE"; r.direction = "sortie"; r.operation_type = "transfert sortant";
+      r.amount = toNumber(m[1]); r.counterparty_name = m[2].trim();
+      const tot = t.match(/Total\s*:\s*([\d.,]+)\s*F\b/i);
+      if (tot) r.total_debited = toNumber(tot[1]);
+    }
+    if (r.category === "DEPENSE" && r.total_debited == null && r.amount != null && r.fees != null) r.total_debited = r.amount + r.fees;
+    return r;
+  }
   if ((m = t.match(/votre paiement de ([\d.,]+) FCFA/i))) {
     r.category = "DEPENSE"; r.direction = "sortie"; r.operation_type = "paiement marchand";
     r.amount = toNumber(m[1]);
@@ -334,7 +411,7 @@ function parseSms(raw, receivedAtRaw) {
     if (acc) r.account = acc[1];
   }
 
-  if (!r.provider && r.reference && /^[A-Z]{2}\d{6}\./.test(r.reference)) r.provider = "Mobile money (à confirmer)";
+  if (!r.provider && r.reference && /^[A-Z]{2}\d{6}\./.test(r.reference) && /FCFA/i.test(t)) r.provider = "Orange Money";
 
   if (r.category === "DEPENSE" && r.amount != null && (r.fees != null || r.tax != null)) {
     r.total_debited = Math.round((r.amount + (r.fees || 0) + (r.tax || 0)) * 10000) / 10000;
@@ -386,7 +463,7 @@ function toast(html) { const t = $("toast"); t.innerHTML = html; t.classList.add
 // Données, filtres
 // ---------------------------------------------------------------------
 let all = [], duplicates = 0, knownIds = null, freshIds = new Set();
-const state = { period: "30", cat: "all", q: "", day: null, limit: PAGE };
+const state = { period: "30", cat: "all", prov: "all", q: "", day: null, limit: PAGE };
 const PERIOD_SHORT = { "7": "7 j", "30": "30 j", month: "ce mois", all: "tout" };
 
 function inPeriod(tx) {
@@ -399,7 +476,7 @@ function inPeriod(tx) {
 const periodList = () => all.filter(inPeriod);
 function filtered() {
   const q = state.q.toLowerCase();
-  return periodList().filter(tx => (state.cat === "all" || tx.category === state.cat) && (!state.day || dayKey(tx) === state.day) &&
+  return periodList().filter(tx => (state.cat === "all" || tx.category === state.cat) && (state.prov === "all" || (tx.provider || "?") === state.prov) && (!state.day || dayKey(tx) === state.day) &&
     (!q || [tx.counterparty_name, tx.counterparty_number, tx.merchant, tx.reference, tx.amount, tx.raw_message].some(v => String(v ?? "").toLowerCase().includes(q))));
 }
 function press(sel, btn) { document.querySelectorAll(sel).forEach(x => x.setAttribute("aria-pressed", x === btn)); }
@@ -409,10 +486,19 @@ $("search").addEventListener("input", (e) => { state.q = e.target.value.trim(); 
 $("dayClear").addEventListener("click", () => { state.day = null; render(); });
 $("moreBtn").addEventListener("click", () => { state.limit += PAGE; render(); });
 
+// chaque compte a sa couleur et ses initiales
+const PROV = {
+  "Orange Money": { c: "#f0954a", s: "OM" },
+  "Coris Money": { c: "#9b8cff", s: "CM" },
+  "Ecobank": { c: "#45b7a8", s: "EB" }
+};
+const provOf = (name) => PROV[name] || { c: "#8e94a9", s: (name || "?").slice(0, 2).toUpperCase() };
+const badge = (name) => { const p = provOf(name); return `<span class="prov" style="background:${p.c}" title="${esc(name || "Compte non identifié")}">${esc(p.s)}</span>`; };
+
 // soldes à l'instant T : dernier solde lu pour chaque compte
 function walletOf(tx) {
   if (tx.account) return { key: "bank|" + tx.account, name: tx.provider || "Banque", detail: "Compte " + tx.account };
-  if (tx.provider === "Orange Money" || (tx.reference && /^[A-Z]{2}\d{6}\./.test(tx.reference))) return { key: "mobile", name: "Mobile money", detail: null };
+  if (tx.provider) return { key: "p|" + tx.provider, name: tx.provider, detail: null };
   return null;
 }
 function ago(s) {
@@ -426,13 +512,16 @@ function computeWallets() {
   const w = new Map();
   for (const tx of [...all].sort((a, b) => sortDate(a).localeCompare(sortDate(b)))) {
     const k = walletOf(tx); if (!k) continue;
-    const cur = w.get(k.key) || { ...k, orange: false };
-    if (tx.provider === "Orange Money") cur.orange = true;
+    const cur = w.get(k.key) || { ...k, in: 0, out: 0 };
     if (tx.balance_after != null) { cur.balance = tx.balance_after; cur.when = sortDate(tx); }
+    if (inPeriod(tx)) { if (tx.category === "ENTREE") cur.in += tx.amount || 0; if (tx.category === "DEPENSE") cur.out += tx.amount || 0; }
     w.set(k.key, cur);
   }
-  return [...w.values()].filter(x => x.balance != null).map(x => ({ ...x, name: x.key === "mobile" && x.orange ? "Orange Money" : x.name }));
+  return [...w.values()].filter(x => x.balance != null).sort((a, b) => b.balance - a.balance);
 }
+const revealed = new Set();
+function revealWallet(key) { revealed.add(key); document.querySelectorAll(`.wallets li[data-key="${CSS.escape(key)}"]`).forEach(li => li.classList.remove("locked")); }
+function lockWallets() { revealed.clear(); document.querySelectorAll(".wallets li[data-key]").forEach(li => li.classList.add("locked")); }
 setInterval(() => document.querySelectorAll(".wallets .w").forEach(el => el.textContent = el.dataset.pre + ago(el.dataset.when)), 30000);
 
 // ---------------------------------------------------------------------
@@ -449,11 +538,16 @@ function render() {
 
   wallets = computeWallets();
   if (wallets.length) countTo($("balTotal"), wallets.reduce((s, x) => s + x.balance, 0), true); else $("balTotal").textContent = "—";
-  $("wallets").innerHTML = wallets.map(x => `<li class="${lastBal.size && lastBal.get(x.key) !== x.balance ? "flash" : ""}">
-      <span class="n">${esc(x.name)}<span class="w" data-when="${esc(x.when)}" data-pre="${esc(x.detail ? x.detail + " · " : "")}">${esc(x.detail ? x.detail + " · " : "")}${esc(ago(x.when))}</span></span>
+  $("wallets").innerHTML = wallets.map((x, i) => `<li data-key="${esc(x.key)}" data-i="${i}" class="${revealed.has(x.key) ? "" : "locked"} ${lastBal.size && lastBal.get(x.key) !== x.balance ? "flash" : ""}" style="--pc:${provOf(x.name).c}">
+      <span class="n">${badge(x.name)}${esc(x.name)}<span class="flow"><span class="gold">+${fcfa(x.in)}</span> · −${fcfa(x.out)} (${PERIOD_SHORT[state.period]})</span><span class="w" data-when="${esc(x.when)}" data-pre="${esc(x.detail ? x.detail + " · " : "")}">${esc(x.detail ? x.detail + " · " : "")}${esc(ago(x.when))}</span></span>
       <span class="v">${fcfa(x.balance)}</span></li>`).join("") || `<li><span class="muted">Aucun solde lu. Il apparaîtra au prochain SMS financier.</span></li>`;
   lastBal = new Map(wallets.map(x => [x.key, x.balance]));
+  document.querySelectorAll(".wallets li[data-i]").forEach(li => li.addEventListener("click", () => office.openSmall(+li.dataset.i)));
 
+  const provs = [...new Set(all.map(t => t.provider || "?"))].sort();
+  $("provSeg").innerHTML = [["all", "Tous les comptes"], ...provs.map(p => [p, p === "?" ? "Non identifié" : p])].map(([v, l]) =>
+    `<button class="chip" data-prov="${esc(v)}" aria-pressed="${state.prov === v}">${v === "all" ? "" : `<span class="dot" style="background:${provOf(v === "?" ? null : v).c}"></span>`}${esc(l)}</button>`).join("");
+  $("provSeg").querySelectorAll("[data-prov]").forEach(b => b.addEventListener("click", () => { state.prov = b.dataset.prov; state.limit = PAGE; render(); }));
   $("dayFilter").classList.toggle("hidden", !state.day);
   if (state.day) $("dayFilterText").textContent = prettyDay(state.day);
   const list = filtered();
@@ -467,7 +561,7 @@ function render() {
       ["Total débité", fcfa(tx.total_debited)], ["Solde après", fcfa(tx.balance_after)], ["Référence", tx.reference],
       ["Reçu le", tx.received_at ? tx.received_at.replace("T", " ") : null]].filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
     return `<li class="${freshIds.has(tx.id) ? "fresh" : ""}"><button class="row" aria-expanded="false" data-i="${i}">
-        <span class="who">${esc(who)}${tx.category === "A_VERIFIER" ? '<span class="check">à vérifier</span>' : ""}</span>
+        <span class="who">${badge(tx.provider)}<span class="name">${esc(who)}</span>${tx.category === "A_VERIFIER" ? '<span class="check">à vérifier</span>' : ""}</span>
         <span class="amt ${isIn ? "gold" : ""}">${tx.amount == null ? "?" : (isIn ? "+" : isOut ? "−" : "") + fcfa(tx.amount)}${ft ? `<small>frais ${fcfa(ft)}</small>` : ""}</span>
         <span class="sub">${esc(sub)}</span></button>
       <div class="raw hidden" id="raw-${i}">${esc(tx.raw_message)}<dl>${details}</dl></div></li>`;
@@ -492,6 +586,15 @@ function render() {
       <span class="track" style="width:${Math.max(6, (p.recu + p.envoye) / maxP * 100)}%"><span style="flex:${p.recu}"></span><span style="flex:${p.envoye}"></span></span></li>`).join("")
     || `<li class="muted">Personne d'identifié sur cette période.</li>`;
 
+  const acc = new Map();
+  for (const tx of period) { const k = tx.provider || "Non identifié"; const e = acc.get(k) || { in: 0, out: 0, n: 0 }; e.n++;
+    if (tx.category === "ENTREE") e.in += tx.amount || 0; if (tx.category === "DEPENSE") e.out += tx.amount || 0; acc.set(k, e); }
+  const accList = [...acc.entries()].sort((a, b) => (b[1].in + b[1].out) - (a[1].in + a[1].out));
+  const maxA = Math.max(1, ...accList.map(([, e]) => Math.max(e.in, e.out)));
+  $("accounts").innerHTML = accList.map(([k, e]) => `<li><span>${badge(k === "Non identifié" ? null : k)}<b>${esc(k)}</b> <span class="muted" style="font-size:12.5px">${e.n} op.</span></span>
+      <span style="text-align:right;font-size:13px"><span class="gold">+${fcfa(e.in)}</span><br>−${fcfa(e.out)}</span>
+      <span class="bars"><span style="width:${e.in / maxA * 100}%;background:var(--gold)"></span><span style="width:${e.out / maxA * 100}%;background:var(--silver)"></span></span></li>`).join("")
+    || `<li class="muted">Aucune opération sur cette période.</li>`;
   const days = renderChart(period);
   series = { sums: { in: sIn, out: sOut, fees: sFees }, days, people };
   office.paint(wallets, all, series);
@@ -585,9 +688,9 @@ const office = (() => {
 
   // fenêtre à gauche : lumière du jour
   const winGlass = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.5), new THREE.MeshBasicMaterial({ color: 0x9fb3e6 }));
-  winGlass.position.set(-ROOM.w / 2 + 0.06, 1.7, -0.3); winGlass.rotation.y = Math.PI / 2; scene.add(winGlass);
+  winGlass.position.set(-ROOM.w / 2 + 0.06, 1.7, -0.9); winGlass.rotation.y = Math.PI / 2; scene.add(winGlass);
   [[0, 0.78, 2.3, 0.05], [0, -0.78, 2.3, 0.05], [0, 0, 0.05, 1.6]].forEach(([y, , w, h], i) => {
-    const bar = add(box(0.05, i === 2 ? 1.6 : 0.05, i === 2 ? 0.05 : 2.3), M.dark, -ROOM.w / 2 + 0.08, 1.7 + (i === 0 ? 0.78 : i === 1 ? -0.78 : 0), -0.3);
+    const bar = add(box(0.05, i === 2 ? 1.6 : 0.05, i === 2 ? 0.05 : 2.3), M.dark, -ROOM.w / 2 + 0.08, 1.7 + (i === 0 ? 0.78 : i === 1 ? -0.78 : 0), -0.9);
     bar.castShadow = false;
   });
   const sun = new THREE.DirectionalLight(0xdfe7ff, 1.6); sun.position.set(-6, 4, 0.5); sun.target.position.set(0, 0, 0);
@@ -616,7 +719,7 @@ const office = (() => {
       leaf.scale.set(0.6, 1.6, 0.6); leaf.rotation.z = Math.sin(i) * 0.7;
     }
   }
-  plant(-3.2, -1.6, 2.2); plant(2.6, -1.7, 1.6);
+  plant(-3.3, 3.1, 1.8); plant(3.3, 0.9, 1.6);
 
   // ---- écrans avec textures dessinées
   function screenTexture(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return { c, ctx: c.getContext("2d"), t }; }
@@ -632,6 +735,7 @@ const office = (() => {
   }
   const DESK_Y = 0.76, DESK_Z = 0.35;
   makeScreen("soldes", 2.5, 1.32, 1600, new THREE.Vector3(0, 2.5, ROOM.back + 0.03), 0);
+  screens.soldes.plane.userData.station = "coffre";
   // bureau
   add(box(3.6, 0.06, 1.05), M.desk, 0, DESK_Y, DESK_Z);
   add(box(3.6, 0.012, 0.012), M.gold, 0, DESK_Y - 0.02, DESK_Z + 0.53).castShadow = false;
@@ -658,9 +762,9 @@ const office = (() => {
     add(box(0.3, 0.14, 0.06), M.chair, 0, 1.32, 0.29, g);
     [-0.28, 0.28].forEach(ax => { add(box(0.05, 0.22, 0.05), M.dark, ax, 0.6, 0.02, g); add(box(0.07, 0.03, 0.26), M.chair, ax, 0.71, -0.02, g); });
   }
-  function person(x, z, look) {
+  function person(x, z, look, rotY = Math.PI) {
     const m = { skin: mat(look.skin, 0.55), shirt: mat(look.shirt, 0.85), pants: mat(look.pants, 0.9), hair: mat(look.hair, 0.95), shoe: mat(0xe9eaee, 0.6) };
-    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = Math.PI; scene.add(g);
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY; scene.add(g);
     [-0.1, 0.1].forEach(lx => { add(cap(0.075, 0.3), m.pants, lx, 0.53, 0.2, g).rotation.x = Math.PI / 2; add(cap(0.065, 0.32), m.pants, lx, 0.3, 0.4, g); add(box(0.1, 0.07, 0.22), m.shoe, lx, 0.04, 0.45, g); });
     const torso = new THREE.Group(); torso.position.set(0, 0.55, 0.02); g.add(torso);
     add(cap(0.19, 0.34), m.shirt, 0, 0.36, 0, torso);
@@ -672,12 +776,231 @@ const office = (() => {
     else { add(new THREE.SphereGeometry(0.148, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), m.hair, 0, 0.015, -0.01, head).rotation.x = -0.35; add(sph(0.08), m.hair, 0, 0.1, -0.13, head); }
     function arm(side) { const sh = new THREE.Group(); sh.position.set(side * 0.24, 0.6, 0); torso.add(sh); add(cap(0.06, 0.24), m.shirt, 0, -0.15, 0, sh);
       const el = new THREE.Group(); el.position.set(0, -0.3, 0); sh.add(el); add(cap(0.052, 0.22), m.shirt, 0, -0.13, 0, el); add(sph(0.055), m.skin, 0, -0.29, 0, el); return { sh, el }; }
-    return { torso, head, L: arm(-1), R: arm(1) };
+    return { g, torso, head, L: arm(-1), R: arm(1) };
   }
   const PZ = DESK_Z + 0.95;
   chair(-0.85, PZ + 0.02); chair(0.95, PZ + 0.02);
   const P1 = person(-0.85, PZ, { skin: 0x6b432d, shirt: 0x2f3a5c, pants: 0x1c2131, hair: 0x15110e, curly: true });
   const P2 = person(0.95, PZ, { skin: 0x8a5a3c, shirt: 0x6d7385, pants: 0x262b3a, hair: 0x1b1410, curly: false });
+  // ---- l'agence : guichet, compteuse, client, afficheur, coffre, distributeur, horloge
+  const bank = {};
+  {
+    const GX = -2.75, GZ = 1.45;
+    // guichet et vitre
+    add(box(0.7, 1.05, 1.8), M.desk, GX, 0.525, GZ);
+    add(box(0.82, 0.05, 1.92), M.wood, GX + 0.04, 1.075, GZ);
+    const glass = add(box(0.02, 0.72, 1.8), new THREE.MeshStandardMaterial({ color: 0xc9d6ff, transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.1 }), GX + 0.22, 1.46, GZ);
+    glass.castShadow = false;
+    add(box(0.05, 0.04, 1.92), M.gold, GX + 0.22, 1.84, GZ).castShadow = false;
+    add(new THREE.CylinderGeometry(0.2, 0.22, 0.55, 16), M.chair, GX - 0.55, 0.28, GZ);          // tabouret
+    // guichetière, face au client
+    bank.teller = person(GX - 0.55, GZ, { skin: 0x5c3a28, shirt: 0xd8b15e, pants: 0x1c2131, hair: 0x120e0c, curly: true }, Math.PI / 2);
+    bank.teller.g.position.y = 0.06;
+    // compteuse de billets sur le guichet
+    const mc = new THREE.Group(); mc.position.set(GX - 0.05, 1.1, GZ - 0.5); scene.add(mc);
+    add(box(0.32, 0.16, 0.26), M.dark, 0, 0.08, 0, mc);
+    add(box(0.3, 0.02, 0.2), M.metal, 0, 0.17, 0, mc);
+    const readout = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.05), new THREE.MeshBasicMaterial({ color: 0xd8b15e, toneMapped: false }));
+    readout.position.set(0.162, 0.1, 0); readout.rotation.y = Math.PI / 2; mc.add(readout);
+    bank.notes = [];
+    for (let i = 0; i < 6; i++) { const n = add(box(0.2, 0.004, 0.1), M.book[1], 0, 0.19, 0, mc); n.castShadow = false; bank.notes.push(n); }
+    // afficheur de tickets au-dessus du guichet
+    const tc = document.createElement("canvas"); tc.width = 512; tc.height = 200;
+    bank.ticketTex = new THREE.CanvasTexture(tc); bank.ticketTex.colorSpace = THREE.SRGBColorSpace; bank.ticketCtx = tc.getContext("2d");
+    const ticket = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.43), new THREE.MeshBasicMaterial({ map: bank.ticketTex, toneMapped: false }));
+    ticket.position.set(-ROOM.w / 2 + 0.07, 2.35, GZ); ticket.rotation.y = Math.PI / 2; scene.add(ticket);
+    add(box(0.04, 0.47, 1.14), M.dark, -ROOM.w / 2 + 0.05, 2.35, GZ).castShadow = false;
+    bank.ticketN = 23;
+    bank.drawTicket = (flash) => {
+      const c = bank.ticketCtx; c.fillStyle = flash ? "#2a2410" : "#0b0e18"; c.fillRect(0, 0, 512, 200);
+      c.fillStyle = "#8e94a9"; c.font = '600 34px "Manrope", system-ui, sans-serif'; c.fillText("Guichet 1", 34, 64);
+      c.fillStyle = "#d8b15e"; c.font = '800 92px "Manrope", system-ui, sans-serif'; c.fillText("A" + String(bank.ticketN).padStart(3, "0"), 30, 166);
+      bank.ticketTex.needsUpdate = true;
+    };
+    bank.drawTicket(false);
+
+    // client qui marche jusqu'au guichet puis repart
+    function walker(look) {
+      const m = { skin: mat(look.skin, 0.55), shirt: mat(look.shirt, 0.85), pants: mat(look.pants, 0.9), hair: mat(look.hair, 0.95), shoe: mat(0x2a2a2e, 0.6) };
+      const g = new THREE.Group(); scene.add(g);
+      const legs = [-0.1, 0.1].map(lx => { const hip = new THREE.Group(); hip.position.set(lx, 0.88, 0); g.add(hip);
+        add(cap(0.075, 0.68), m.pants, 0, -0.42, 0, hip); add(box(0.11, 0.07, 0.24), m.shoe, 0, -0.85, 0.05, hip); return hip; });
+      add(cap(0.19, 0.4), m.shirt, 0, 1.2, 0, g);
+      const head = new THREE.Group(); head.position.set(0, 1.62, 0); g.add(head);
+      add(sph(0.14), m.skin, 0, 0, 0, head); add(new THREE.SphereGeometry(0.148, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), m.hair, 0, 0.02, -0.01, head);
+      [-0.05, 0.05].forEach(ex => add(sph(0.018), M.dark, ex, 0.02, 0.13, head));
+      const arms = [-1, 1].map(sd => { const sh = new THREE.Group(); sh.position.set(sd * 0.25, 1.42, 0); g.add(sh);
+        add(cap(0.058, 0.5), m.shirt, 0, -0.3, 0, sh); add(sph(0.055), m.skin, 0, -0.6, 0, sh); return sh; });
+      return { g, legs, arms, head };
+    }
+    bank.client = walker({ skin: 0x7a4e35, shirt: 0x4a5c8c, pants: 0x2a2f3d, hair: 0x15110e });
+    bank.path = [new THREE.Vector3(-2.95, 0, ROOM.back + 0.85), new THREE.Vector3(-1.95, 0, 0.15), new THREE.Vector3(GX + 0.72, 0, GZ)];
+    bank.phase = { name: "away", seg: 0, t: 0, wait: 2 }; bank.client.g.position.copy(bank.path[0]);
+
+    // distributeur de billets dans le coin
+    const atm = new THREE.Group(); atm.position.set(-2.95, 0, ROOM.back + 0.3); scene.add(atm);
+    add(box(0.72, 1.7, 0.5), M.chair, 0, 0.85, 0, atm);
+    add(box(0.74, 0.12, 0.52), M.gold, 0, 1.76, 0, atm);
+    bank.atmScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.3), new THREE.MeshBasicMaterial({ color: 0x3a4a8c, toneMapped: false }));
+    bank.atmScreen.position.set(0, 1.32, 0.255); atm.add(bank.atmScreen);
+    add(box(0.36, 0.03, 0.18), M.dark, 0, 1.05, 0.3, atm);
+    bank.atmSlot = add(box(0.3, 0.02, 0.02), new THREE.MeshBasicMaterial({ color: 0xd8b15e, toneMapped: false }), 0, 0.9, 0.256, atm);
+
+    // horloge à l'heure réelle
+    const clock = new THREE.Group(); clock.position.set(-2.05, 2.6, ROOM.back + 0.06); scene.add(clock);
+    const face = add(new THREE.CylinderGeometry(0.32, 0.32, 0.04, 48), mat(0xeef0f6, 0.6), 0, 0, 0, clock); face.rotation.x = Math.PI / 2; face.castShadow = false;
+    add(new THREE.TorusGeometry(0.32, 0.025, 10, 48), M.gold, 0, 0, 0.01, clock).castShadow = false;
+    for (let i = 0; i < 12; i++) { const tk = add(box(0.02, 0.06, 0.01), M.dark, Math.sin(i / 12 * Math.PI * 2) * 0.26, Math.cos(i / 12 * Math.PI * 2) * 0.26, 0.03, clock); tk.rotation.z = -i / 12 * Math.PI * 2; tk.castShadow = false; }
+    const hand = (len, w, m) => { const p = new THREE.Group(); p.position.z = 0.035; clock.add(p); const h = add(box(w, len, 0.01), m, 0, len / 2 - 0.03, 0, p); h.castShadow = false; return p; };
+    bank.hHour = hand(0.17, 0.03, M.dark); bank.hMin = hand(0.25, 0.02, M.dark); bank.hSec = hand(0.27, 0.008, M.gold);
+  }
+
+
+  // ---- le grand coffre (solde total) et les petits coffres (un par opérateur)
+  const vault = { open: 0, target: 0, smalls: [], parts: [], keys: "" };
+  {
+    const VX = 2.45, VZ = -1.55, W = 1.3, H = 1.7, D = 0.9, T = 0.08;
+    const body = new THREE.Group(); body.position.set(VX, 0, VZ); scene.add(body); vault.body = body;
+    const steel = mat(0x59606f, 0.32, 0.85), inner = mat(0x241d16, 0.8, 0.1);
+    add(box(W, H, T), steel, 0, H / 2, -D / 2 + T / 2, body);             // fond
+    add(box(T, H, D), steel, -W / 2 + T / 2, H / 2, 0, body);             // côtés
+    add(box(T, H, D), steel, W / 2 - T / 2, H / 2, 0, body);
+    add(box(W, T, D), steel, 0, H - T / 2, 0, body);                       // dessus
+    add(box(W, 0.1, D), steel, 0, 0.05, 0, body);                         // socle
+    add(box(W - 2 * T, H - 0.2, 0.01), inner, 0, H / 2, -D / 2 + T + 0.006, body).castShadow = false;
+    add(box(W - 2 * T, 0.03, D - T), mat(0x5a4030, 0.6), 0, 0.82, 0.02, body);   // étagère
+    vault.light = new THREE.PointLight(0xffd28a, 0, 2.2); vault.light.position.set(0, H - 0.3, 0.1); body.add(vault.light);
+    // plaque intérieure : solde total
+    const pc = document.createElement("canvas"); pc.width = 1024; pc.height = 300;
+    vault.plateCtx = pc.getContext("2d"); vault.plateTex = new THREE.CanvasTexture(pc); vault.plateTex.colorSpace = THREE.SRGBColorSpace;
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.29), new THREE.MeshBasicMaterial({ map: vault.plateTex, toneMapped: false }));
+    plate.position.set(0, 1.38, -D / 2 + T + 0.015); body.add(plate);
+    // porte sur charnière gauche
+    vault.door = new THREE.Group(); vault.door.position.set(-W / 2, 0, D / 2); body.add(vault.door);
+    const doorM = mat(0x6c7282, 0.3, 0.9);
+    const leaf = add(box(W, H, 0.12), doorM, W / 2, H / 2, 0.06, vault.door); leaf.userData.vault = true;
+    add(new THREE.TorusGeometry(0.42, 0.045, 16, 48), M.metal, W / 2, H / 2 + 0.05, 0.13, vault.door).userData.vault = true;
+    vault.wheel = new THREE.Group(); vault.wheel.position.set(W / 2, H / 2 + 0.05, 0.16); vault.door.add(vault.wheel);
+    add(new THREE.TorusGeometry(0.17, 0.022, 10, 32), M.gold, 0, 0, 0, vault.wheel).userData.vault = true;
+    for (let i = 0; i < 3; i++) add(box(0.36, 0.028, 0.028), M.gold, 0, 0, 0, vault.wheel).rotation.z = i * Math.PI / 3;
+    add(sph(0.045), M.gold, 0, 0, 0.02, vault.wheel);
+    [0.35, 1.35].forEach(y => add(box(0.06, 0.18, 0.06), M.metal, 0.02, y, 0.03, vault.door));
+    // étiquette dorée sur la porte
+    const lc = document.createElement("canvas"); lc.width = 512; lc.height = 96; const lx = lc.getContext("2d");
+    lx.fillStyle = "#d8b15e"; lx.fillRect(0, 0, 512, 96); lx.fillStyle = "#1a1406"; lx.font = '800 50px "Manrope", system-ui, sans-serif'; lx.textAlign = "center"; lx.fillText("MES SOLDES", 256, 64);
+    const lt = new THREE.CanvasTexture(lc); lt.colorSpace = THREE.SRGBColorSpace;
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.094), new THREE.MeshBasicMaterial({ map: lt, toneMapped: false }));
+    label.position.set(W / 2, H - 0.2, 0.125); label.userData.vault = true; vault.door.add(label);
+    vault.W = W; vault.H = H; vault.D = D;
+    // billets qui jaillissent (un seul InstancedMesh, recyclé)
+    vault.notes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.15, 0.003, 0.075), new THREE.MeshStandardMaterial({ color: 0xcfc29a, roughness: 0.75 }), 160);
+    vault.notes.count = 0; vault.notes.frustumCulled = false; scene.add(vault.notes);
+  }
+  function drawPlate(total, show) {
+    const c = vault.plateCtx; c.fillStyle = "#0f1424"; c.fillRect(0, 0, 1024, 300);
+    c.strokeStyle = "#d8b15e"; c.lineWidth = 8; c.strokeRect(8, 8, 1008, 284);
+    c.fillStyle = "#8e94a9"; c.font = '600 46px "Manrope", system-ui, sans-serif'; c.fillText("Solde total", 50, 92);
+    c.fillStyle = "#f2f3f7"; c.font = '800 128px "Manrope", system-ui, sans-serif'; c.fillText(show ? nf.format(Math.round(total)) + " F" : "• • •", 44, 236);
+    vault.plateTex.needsUpdate = true;
+  }
+  function buildSmalls(ws) {
+    const keys = ws.map(w => w.key + ":" + w.balance).join("|"); if (keys === vault.keys) return; vault.keys = keys;
+    vault.smalls.forEach(sm => vault.body.remove(sm.g)); vault.smalls = [];
+    const list = ws.slice(0, 6), perRow = 3, cw = 0.34;
+    list.forEach((w, i) => {
+      const row = Math.floor(i / perRow), col = i % perRow, n = Math.min(perRow, list.length - row * perRow);
+      const g = new THREE.Group(); g.position.set((col - (n - 1) / 2) * (cw + 0.03), row ? 0.84 : 0.1, -0.05); vault.body.add(g);
+      const color = new THREE.Color(provOf(w.name).c);
+      const shell = mat(0x3b4150, 0.35, 0.8);
+      add(box(cw, 0.3, 0.3), shell, 0, 0.15, 0, g);
+      // billets rangés à l'intérieur
+      for (let k = 0; k < 4; k++) add(box(0.22, 0.012, 0.12), M.book[1], 0, 0.02 + k * 0.014, 0.02, g).castShadow = false;
+      const door = new THREE.Group(); door.position.set(-cw / 2, 0, 0.151); g.add(door);
+      const face = add(box(cw, 0.3, 0.03), mat(color.getHex(), 0.4, 0.4), cw / 2, 0.15, 0.015, door);
+      const tc = document.createElement("canvas"); tc.width = 256; tc.height = 220; const tx = tc.getContext("2d");
+      tx.fillStyle = "#10131f"; tx.font = '800 92px "Manrope", system-ui, sans-serif'; tx.textAlign = "center"; tx.fillText(provOf(w.name).s, 128, 118);
+      tx.font = '700 30px "Manrope", system-ui, sans-serif'; tx.fillText(w.name.length > 14 ? w.name.slice(0, 13) + "…" : w.name, 128, 180);
+      const tt = new THREE.CanvasTexture(tc); tt.colorSpace = THREE.SRGBColorSpace;
+      const tag = new THREE.Mesh(new THREE.PlaneGeometry(cw * 0.86, 0.26), new THREE.MeshBasicMaterial({ map: tt, transparent: true, toneMapped: false }));
+      tag.position.set(cw / 2, 0.15, 0.032); door.add(tag);
+      [face, tag].forEach(o => o.userData.small = i);
+      vault.smalls.push({ g, door, open: 0, target: 0, wallet: w, color });
+    });
+  }
+  function burst(sm) {
+    const origin = new THREE.Vector3(0, 0.2, 0.25).applyMatrix4(sm.g.matrixWorld);
+    for (let i = 0; i < 40; i++) vault.parts.push({
+      p: origin.clone().add(new THREE.Vector3((Math.random() - .5) * 0.15, 0, 0)),
+      v: new THREE.Vector3((Math.random() - .5) * 1.4, 1.6 + Math.random() * 1.6, 0.6 + Math.random() * 1.3),
+      r: new THREE.Euler(Math.random() * 3, Math.random() * 3, Math.random() * 3), w: new THREE.Vector3(Math.random() * 8 - 4, Math.random() * 8 - 4, Math.random() * 8 - 4), life: 2.6 + Math.random() * 0.8 });
+    if (vault.parts.length > 160) vault.parts.splice(0, vault.parts.length - 160);
+  }
+  const vdummy = new THREE.Object3D();
+  function vaultTick(dt) {
+    vault.open += (vault.target - vault.open) * Math.min(1, dt * 3);
+    vault.door.rotation.y = -vault.open * 1.85;
+    vault.wheel.rotation.z = vault.open * Math.PI * 2;
+    vault.light.intensity = vault.open * 3;
+    vault.smalls.forEach(sm => { sm.open += (sm.target - sm.open) * Math.min(1, dt * 5); sm.door.rotation.y = -sm.open * 1.7; });
+    let n = 0;
+    vault.parts = vault.parts.filter(pt => {
+      pt.life -= dt; if (pt.life <= 0 || pt.p.y < 0.01) return false;
+      pt.v.y -= 3.2 * dt; pt.v.multiplyScalar(1 - dt * 0.6); pt.p.addScaledVector(pt.v, dt);
+      pt.r.x += pt.w.x * dt; pt.r.y += pt.w.y * dt; pt.r.z += pt.w.z * dt;
+      vdummy.position.copy(pt.p); vdummy.rotation.copy(pt.r); vdummy.updateMatrix(); vault.notes.setMatrixAt(n++, vdummy.matrix); return true;
+    });
+    vault.notes.count = n; vault.notes.instanceMatrix.needsUpdate = true;
+  }
+  function openSmall(i) {
+    const sm = vault.smalls[i]; if (!sm) return;
+    if (vault.target < 1) { vault.target = 1; setTimeout(() => openSmall(i), 700); return; }
+    sm.g.updateWorldMatrix(true, false);
+    if (sm.target < 1) { sm.target = 1; setTimeout(() => burst(sm), reduceMotion ? 0 : 220); }
+    revealWallet(sm.wallet.key);
+  }
+
+  // animation de l'agence (une frame)
+  function bankTick(t, dt) {
+    const s = t / 1000;
+    // horloge
+    const now = new Date(), sec = now.getSeconds() + now.getMilliseconds() / 1000, min = now.getMinutes() + sec / 60, hr = (now.getHours() % 12) + min / 60;
+    bank.hSec.rotation.z = -sec / 60 * Math.PI * 2; bank.hMin.rotation.z = -min / 60 * Math.PI * 2; bank.hHour.rotation.z = -hr / 12 * Math.PI * 2;
+    // distributeur : écran qui respire, fente qui clignote
+    bank.atmScreen.material.color.setHSL(0.63, 0.42, 0.33 + Math.sin(s * 1.4) * 0.05);
+    bank.atmSlot.visible = Math.sin(s * 4) > 0;
+    // client
+    const C = bank.client, ph = bank.phase, speed = 0.85;
+    if (ph.name === "in" || ph.name === "out") {
+      const pts = ph.name === "in" ? bank.path : [...bank.path].reverse();
+      const a = pts[ph.seg], b = pts[ph.seg + 1], len = a.distanceTo(b);
+      ph.t += dt * speed / len;
+      if (ph.t >= 1) { ph.t = 0; ph.seg++; if (ph.seg >= pts.length - 1) { ph.seg = 0; ph.t = 0;
+          if (ph.name === "in") { ph.name = "wait"; ph.wait = 6.5; bank.ticketN++; bank.drawTicket(true); setTimeout(() => bank.drawTicket(false), 900); }
+          else { ph.name = "away"; ph.wait = 3.5; } } }
+      if (ph.name === "in" || ph.name === "out") {
+        const p = new THREE.Vector3().lerpVectors(a, b, ph.t); C.g.position.copy(p);
+        C.g.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+        const sw = Math.sin(s * 7.5) * 0.45; C.legs[0].rotation.x = sw; C.legs[1].rotation.x = -sw; C.arms[0].rotation.x = -sw * 0.7; C.arms[1].rotation.x = sw * 0.7;
+        C.g.position.y = Math.abs(Math.sin(s * 7.5)) * 0.03;
+      }
+    } else if (ph.name === "wait") {
+      ph.wait -= dt; C.g.rotation.y = -Math.PI / 2; C.legs.forEach(l => l.rotation.x = 0); C.arms[0].rotation.x = 0;
+      C.arms[1].rotation.x = -0.6 + Math.sin(s * 2) * 0.1; C.head.rotation.y = Math.sin(s * 0.8) * 0.15;
+      if (ph.wait <= 0) { ph.name = "out"; ph.seg = 0; ph.t = 0; }
+    } else if (ph.name === "away") {            // au distributeur
+      ph.wait -= dt; C.g.rotation.y = Math.PI; C.legs.forEach(l => l.rotation.x = 0); C.arms[0].rotation.x = 0;
+      C.arms[1].rotation.x = -1.1 + Math.sin(s * 6) * 0.15; C.head.rotation.y = 0;
+      if (ph.wait <= 0) { ph.name = "in"; ph.seg = 0; ph.t = 0; }
+    }
+    // guichetière : compte quand un client est là
+    const busy = ph.name === "wait", T = bank.teller;
+    T.torso.rotation.x = 0.08; T.head.rotation.set(0.1, busy ? 0 : Math.sin(s * 0.4) * 0.3, 0);
+    T.L.sh.rotation.set(-0.7, 0, 0.1); T.L.el.rotation.set(-0.9, 0, -0.1);
+    T.R.sh.rotation.set(-0.7 + (busy ? Math.sin(s * 9) * 0.06 : 0), 0, -0.1); T.R.el.rotation.set(-0.9, 0, 0.1);
+    // compteuse : les billets défilent quand elle compte
+    bank.notes.forEach((n, i) => { const k = ((s * (busy ? 3 : 0.4)) + i / 6) % 1; n.position.y = 0.19 + k * 0.08; n.rotation.x = k * Math.PI; n.visible = busy || i === 0; });
+  }
+
 
   // ---- dessin des écrans (aperçu ; le détail s'ouvre en panneau)
   const C = { bg: "#0f1424", panel: "#161c30", line: "rgba(255,255,255,.08)", text: "#f2f3f7", muted: "#8e94a9", gold: "#d8b15e", silver: "#b3bac8" };
@@ -692,6 +1015,7 @@ const office = (() => {
     ws.slice(0, 3).forEach((w, i) => {
       const x = 80 + i * 490, y = 360;
       ctx.fillStyle = C.panel; ctx.fillRect(x, y, 460, 150);
+      ctx.fillStyle = provOf(w.name).c; ctx.fillRect(x, y, 10, 150);
       ctx.fillStyle = C.muted; ctx.font = F(600, 34); ctx.fillText(fit(ctx, w.name, 420), x + 26, y + 56);
       ctx.fillStyle = C.text; ctx.font = F(800, 52); ctx.fillText(fcfa(w.balance), x + 26, y + 122);
     });
@@ -711,8 +1035,9 @@ const office = (() => {
       const y = 120 + i * 84, isIn = tx.category === "ENTREE";
       ctx.fillStyle = C.line; ctx.fillRect(50, y + 74, W - 100, 2);
       const who = tx.counterparty_name || (tx.account ? tx.provider : tx.operation_type) || "Opération";
-      ctx.fillStyle = C.text; ctx.font = F(700, 32); ctx.fillText(fit(ctx, who, W - 460), 50, y + 36);
-      ctx.fillStyle = C.muted; ctx.font = F(500, 24); ctx.fillText(prettyDate(tx), 50, y + 64);
+      ctx.fillStyle = provOf(tx.provider).c; ctx.beginPath(); ctx.arc(62, y + 28, 10, 0, 7); ctx.fill();
+      ctx.fillStyle = C.text; ctx.font = F(700, 32); ctx.fillText(fit(ctx, who, W - 500), 84, y + 36);
+      ctx.fillStyle = C.muted; ctx.font = F(500, 24); ctx.fillText((tx.provider ? tx.provider + " · " : "") + prettyDate(tx), 84, y + 64);
       ctx.textAlign = "right"; ctx.fillStyle = isIn ? C.gold : C.text; ctx.font = F(800, 36);
       ctx.fillText(tx.amount == null ? "?" : (isIn ? "+" : tx.category === "DEPENSE" ? "−" : "") + fcfa(tx.amount), W - 50, y + 48); ctx.textAlign = "left";
     });
@@ -735,7 +1060,8 @@ const office = (() => {
     t.needsUpdate = true;
   }
   let lastPaint = null;
-  function paint(ws, list, s) { lastPaint = [ws, list, s]; paintSoldes(ws, s.sums); paintOps(list); paintAnalyse(s.days, s.people); }
+  function paint(ws, list, s) { lastPaint = [ws, list, s];
+    vault.total = ws.reduce((a, w) => a + w.balance, 0); buildSmalls(ws); drawPlate(vault.total, vault.target > 0); paintSoldes(ws, s.sums); paintOps(list); paintAnalyse(s.days, s.people); }
   if (document.fonts) document.fonts.ready.then(() => lastPaint && paint(...lastPaint));
 
   // ---- caméra : vue d'ensemble et vols vers chaque écran
@@ -744,9 +1070,14 @@ const office = (() => {
   let current = "overview", tStart = 0, panelOpen = null;
   function overviewPose() {
     const portrait = innerWidth / innerHeight < 0.9;
-    return { pos: new THREE.Vector3(portrait ? 0.15 : 3.0, portrait ? 2.6 : 1.95, portrait ? 6.9 : 4.0), look: new THREE.Vector3(portrait ? 0.05 : 0, portrait ? 1.3 : 1.3, -0.6) };
+    return { pos: new THREE.Vector3(portrait ? 0.15 : 1.2, portrait ? 2.6 : 2.15, portrait ? 6.9 : 5.3), look: new THREE.Vector3(portrait ? 0.05 : 0.1, 1.25, -0.6) };
   }
   function stationPose(name) {
+    if (name === "coffre") {
+      const portrait = innerWidth / innerHeight < 0.9, c = vault.body.position;
+      return portrait ? { pos: new THREE.Vector3(c.x - 0.1, 1.15, c.z + 4.3), look: new THREE.Vector3(c.x, -0.25, c.z + 0.4) }
+                      : { pos: new THREE.Vector3(c.x - 0.55, 1.35, c.z + 2.75), look: new THREE.Vector3(c.x + 0.25, 0.85, c.z) };
+    }
     const s = screens[name]; s.plane.updateWorldMatrix(true, false);
     const center = new THREE.Vector3().setFromMatrixPosition(s.plane.matrixWorld);
     const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(s.plane.getWorldQuaternion(new THREE.Quaternion()));
@@ -767,6 +1098,7 @@ const office = (() => {
     return { pos, look };
   }
   function go(name) {
+    if (current === "coffre" && name !== "coffre") closeVault();
     current = name;
     document.querySelectorAll(".dock button").forEach(b => b.setAttribute("aria-current", b.dataset.go === name));
     closePanels();
@@ -774,6 +1106,8 @@ const office = (() => {
     cam.fromPos.copy(cam.pos); cam.fromLook.copy(cam.look); cam.toPos.copy(p.pos); cam.toLook.copy(p.look);
     cam.t = 0; tStart = performance.now(); cam.dur = reduceMotion ? 1 : 1300;
   }
+  function openVault() { vault.target = 1; drawPlate(vault.total || 0, true); $("vaultCard").classList.add("open"); }
+  function closeVault() { vault.target = 0; vault.smalls.forEach(sm => sm.target = 0); drawPlate(0, false); $("vaultCard").classList.remove("open"); lockWallets(); }
   function closePanels() { panelOpen = null; document.querySelectorAll(".screen").forEach(s => s.classList.remove("open")); }
   function openPanel(name) { panelOpen = name; const el = $("scr-" + name); placePanel(); el.classList.add("open"); }
   // sur grand écran, le panneau se pose exactement sur l'écran 3D
@@ -797,19 +1131,24 @@ const office = (() => {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8) return;
     ptr.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     ray.setFromCamera(ptr, camera);
-    const hit = ray.intersectObjects(Object.values(screens).map(s => s.plane), false)[0];
-    if (hit) go(hit.object.userData.station);
+    const hit = ray.intersectObjects([...Object.values(screens).map(s => s.plane), vault.body], true)[0];
+    if (!hit) return;
+    const o = hit.object;
+    if (o.userData.small != null) return openSmall(o.userData.small);
+    if (o.userData.station) return go(o.userData.station);
+    let p = o; while (p && p !== vault.body) p = p.parent;
+    if (p === vault.body) { if (current !== "coffre") go("coffre"); else vault.target = 1; }
   });
   // en vue d'ensemble, la caméra suit doucement le pointeur
   const sway = new THREE.Vector2();
   addEventListener("pointermove", (e) => { sway.set(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5); });
   canvas.addEventListener("pointermove", (e) => {
     ptr.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ptr, camera);
-    canvas.style.cursor = ray.intersectObjects(Object.values(screens).map(s => s.plane), false).length ? "pointer" : "default";
+    canvas.style.cursor = ray.intersectObjects([...Object.values(screens).map(s => s.plane), vault.body], true).length ? "pointer" : "default";
   });
 
   // ---- animation des personnes
-  let cheer = 0;
+  let cheer = 0, pointUntil = 0;
   function celebrate() { cheer = performance.now(); }
   function pose(t) {
     const s = t / 1000;
@@ -821,6 +1160,10 @@ const office = (() => {
     P2.head.rotation.set(0.0, -0.08 + Math.sin(s * 0.5) * 0.1, 0);
     P2.L.sh.rotation.set(-0.5, 0, 0.12); P2.L.el.rotation.set(-1.0, 0, -0.15);
     P2.R.sh.rotation.set(-0.5 + Math.sin(s * 1.6) * 0.03, 0, -0.35); P2.R.el.rotation.set(-0.95, 0, 0.05 + Math.sin(s * 1.6) * 0.05);
+    if (t < pointUntil) {            // la collègue montre le coffre du doigt
+      P2.torso.rotation.y = -0.5; P2.head.rotation.set(-0.15, -0.6, 0);
+      P2.R.sh.rotation.set(-1.35, 0, -0.75); P2.R.el.rotation.set(-0.15, 0, 0);
+    } else P2.torso.rotation.y = 0;
     const k = (t - cheer) / 1800;
     if (cheer && k < 1) {
       const e = Math.sin(Math.min(1, k) * Math.PI);
@@ -842,24 +1185,77 @@ const office = (() => {
   resize();
   go("overview");
   const ease = (k) => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-  let first = true;
+  let first = true, lastT = 0;
   renderer.setAnimationLoop((t) => {
-    if (document.hidden) return;
+    if (document.hidden) { lastT = t; return; }
+    const dt = Math.min(0.05, (t - (lastT || t)) / 1000); lastT = t;
+    vaultTick(dt); if (!reduceMotion) bankTick(t, dt);
     if (cam.t < 1) {
       cam.t = Math.min(1, (t - tStart) / cam.dur); const e = ease(cam.t);
       cam.pos.lerpVectors(cam.fromPos, cam.toPos, e); cam.look.lerpVectors(cam.fromLook, cam.toLook, e);
-      if (cam.t >= 1 && current !== "overview") openPanel(current);
+      if (cam.t >= 1 && current === "coffre") openVault();
+      else if (cam.t >= 1 && current !== "overview") openPanel(current);
     }
     camera.position.copy(cam.pos);
     if (current === "overview" && !reduceMotion && cam.t >= 1) camera.position.add(new THREE.Vector3(sway.x * 0.35, -sway.y * 0.2, 0));
     camera.lookAt(cam.look);
+    const hidePeople = isNarrow() && (current === "ops" || current === "analyse") && cam.t > 0.5;
+    P1.g.visible = P2.g.visible = !hidePeople;
     if (!reduceMotion) pose(t); else if (first) pose(0);
     renderer.render(scene, camera);
     if (panelOpen) placePanel();
     if (first) { first = false; const l = $("loading"); l.style.opacity = 0; setTimeout(() => l.remove(), 600); }
   });
-  return { paint, go, celebrate };
+  function project(name) {
+    let v;
+    if (name === "coffre") v = vault.body.localToWorld(new THREE.Vector3(0.2, 1.0, 0.55));
+    else if (name === "guichet") v = new THREE.Vector3(-2.5, 1.25, 1.45);
+    else if (screens[name]) v = new THREE.Vector3().setFromMatrixPosition(screens[name].plane.matrixWorld);
+    if (!v) return null;
+    v.project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, visible: v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 };
+  }
+  function point(ms) { pointUntil = performance.now() + ms; }
+  const isOverview = () => current === "overview" && cam.t >= 1;
+  return { paint, go, celebrate, openSmall, point, isOverview, openAll: () => vault.smalls.forEach((sm, i) => setTimeout(() => openSmall(i), i * 350)), vault, project };
 })();
+
+// ---------------------------------------------------------------------
+// La main qui guide vers les éléments
+// ---------------------------------------------------------------------
+const guide = (() => {
+  const el = $("guide"), txt = $("guideText");
+  const STEPS = [
+    { to: "coffre", text: "Touche le coffre : ton solde est dedans", point: true },
+    { to: "ops", text: "Ici, chaque opération et son SMS" },
+    { to: "analyse", text: "Là, qui t'envoie et à qui tu envoies" },
+    { to: "guichet", text: "Au guichet, on compte tes billets" },
+    { to: "#dock", text: "Ou passe par ce menu" }
+  ];
+  let timer = null, step = -1, target = null;
+  function place() {
+    if (!target) return;
+    let p;
+    if (target.startsWith("#")) { const r = document.querySelector(target).getBoundingClientRect(); p = { x: r.left + r.width / 2, y: r.top - 6, visible: true }; }
+    else p = office.project ? office.project(target) : null;
+    if (!p || !p.visible) { el.classList.remove("on"); return; }
+    el.classList.add("on"); el.classList.toggle("flip", p.x > innerWidth - 260);
+    el.style.transform = `translate(${p.x - 14}px, ${p.y - 6}px)`;
+  }
+  function show(to, text, ms) { target = to; txt.textContent = text; place(); clearTimeout(timer); timer = setTimeout(hide, ms); }
+  function hide() { target = null; step = -1; el.classList.remove("on"); clearTimeout(timer); }
+  function next() {
+    step++; if (step >= STEPS.length) { hide(); try { localStorage.setItem("flux_guide_vu", "1"); } catch (e) {} return; }
+    const st = STEPS[step]; target = st.to; txt.textContent = st.text; place();
+    if (st.point) office.point(2600);
+    clearTimeout(timer); timer = setTimeout(next, 2900);
+  }
+  function tour() { if (!office.isOverview || !office.isOverview()) { setTimeout(tour, 600); return; } step = -1; next(); }
+  setInterval(place, 120);
+  addEventListener("pointerdown", (e) => { if (!e.target.closest("#guideBtn")) hide(); }, true);
+  return { tour, hide, show };
+})();
+$("guideBtn").addEventListener("click", () => { office.go("overview"); setTimeout(guide.tour, 1400); });
+$("openAll").addEventListener("click", () => office.openAll());
 
 // ---------------------------------------------------------------------
 // Connexion et lecture en direct
@@ -873,7 +1269,7 @@ $("logoutBtn").addEventListener("click", () => signOut(auth));
 
 onAuthStateChanged(auth, (user) => {
   if (unsubscribe) { unsubscribe(); unsubscribe = null; }
-  ["loginView", "deniedView", "dock", "periodPill", "logoutBtn", "live"].forEach(id => $(id).classList.add("hidden"));
+  ["loginView", "deniedView", "dock", "periodPill", "logoutBtn", "live", "guideBtn"].forEach(id => $(id).classList.add("hidden"));
   knownIds = null;
   if (!user) { office.go("overview"); $("loginView").classList.remove("hidden"); return; }
   $("logoutBtn").classList.remove("hidden");
@@ -884,13 +1280,16 @@ onAuthStateChanged(auth, (user) => {
     all = d.items.sort((a, b) => sortDate(b).localeCompare(sortDate(a))); duplicates = d.duplicates;
     freshIds = new Set(); if (knownIds) for (const tx of all) if (!knownIds.has(tx.id)) freshIds.add(tx.id);
     knownIds = new Set(all.map(t => t.id));
-    ["dock", "periodPill", "live"].forEach(id => $(id).classList.remove("hidden"));
+    const firstLoad = $("dock").classList.contains("hidden");
+    ["dock", "periodPill", "live", "guideBtn"].forEach(id => $(id).classList.remove("hidden"));
     render();
+    if (firstLoad) { let seen = false; try { seen = localStorage.getItem("flux_guide_vu") === "1"; } catch (e) {} if (!seen) setTimeout(guide.tour, 1800); }
     const fresh = all.filter(t => freshIds.has(t.id));
     if (fresh.length) {
       const tx = fresh[0], isIn = tx.category === "ENTREE";
       toast(`Nouvelle opération : <b class="${isIn ? "gold" : ""}">${isIn ? "+" : "−"}${fcfa(tx.amount)}</b>${tx.counterparty_name ? " · " + esc(tx.counterparty_name) : ""}`);
       office.celebrate();
+      if (office.isOverview()) { guide.show("coffre", `${tx.provider ? tx.provider + " : " : ""}nouveau solde dans le coffre`, 3500); office.point(3000); }
     }
   }, () => { $("uidValue").textContent = user.uid; $("deniedView").classList.remove("hidden"); });
 });
