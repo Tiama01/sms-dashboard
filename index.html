@@ -95,10 +95,7 @@
   .empty { padding: 16px 4px; color: var(--muted); }
   .more { display: block; margin: 10px auto 0; }
 
-  .analyse { display: grid; gap: 16px; }
-  @media (min-width: 900px) { .analyse { grid-template-columns: 1.4fr 1fr; } }
-  .chart svg { display: block; width: 100%; height: 150px; }
-  .chart rect { cursor: pointer; } .chart .axis { stroke: var(--line); } .chart text { fill: var(--muted); font-size: 10px; }
+  .analyse { display: block; }
   .hint { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
   h3 { font-size: 14px; margin: 0 0 8px; color: var(--muted); font-weight: 600; }
   .people { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
@@ -118,10 +115,10 @@
   .accounts li { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; }
   .accounts .bars { grid-column: 1 / -1; display: grid; gap: 3px; }
   .accounts .bars span { display: block; height: 6px; border-radius: 6px; }
-  .people .track span:first-child { background: var(--gold); } .people .track span:last-child { background: var(--silver); }
+  .people .track span:first-child { background: #c4923a; } .people .track span:last-child { background: #7b93d8; }
 
   /* carte du coffre */
-  .vaultcard { position: fixed; z-index: 6; left: 16px; top: calc(68px + env(safe-area-inset-top)); width: 360px; max-height: calc(100vh - 160px);
+  .vaultcard { position: fixed; z-index: 6; left: 16px; top: calc(68px + env(safe-area-inset-top)); width: 390px; max-height: calc(100vh - 160px);
                display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
                opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .4s, transform .4s; }
   .vaultcard.open { opacity: 1; transform: none; pointer-events: auto; }
@@ -179,6 +176,72 @@
   @media (max-height: 640px) { .home .hint { display: none; } }
   @media (max-width: 520px) { .dock button { padding: 9px 8px; font-size: 12.5px; } }
 
+
+  /* cartes de chiffres */
+  .screen, .vaultcard { background: rgba(17,22,39,.94); border: 1px solid rgba(216,177,94,.22); box-shadow: 0 24px 60px rgba(0,0,0,.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  .screen h2, .vaultcard h2 { font-size: 18px; }
+  .block { margin: 0 0 18px; }
+  .block h3, .analyse h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 13px; color: #c9cdd9; font-weight: 700; margin: 0 0 10px; }
+  .hint-inline { font-size: 11.5px; color: var(--muted); font-weight: 500; }
+  .hero { padding: 4px 0 14px; }
+  .vaultcard .kpis b { font-size: 14.5px; }
+  .hero > span { font-size: 13px; color: var(--muted); }
+  .hero .total { margin: 2px 0 6px; }
+  .delta { font-size: 13px; color: var(--muted); min-height: 18px; }
+  .delta b.up { color: #8fd6a6; } .delta b.down { color: #f2a097; }
+  .kpis { display: grid; gap: 8px; margin: 0 0 16px; }
+  .kpis.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } .kpis.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpis > div { position: relative; min-width: 0; padding: 11px 12px 10px; border-radius: 14px; background: #181f36; border: 1px solid rgba(255,255,255,.05); }
+  .kpis span { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpis b { display: block; font-size: clamp(15px, 1.6vw, 18px); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .kpis i { position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; }
+  .linechart, .colchart { width: 100%; min-height: 60px; }
+  .linechart svg, .colchart svg { display: block; touch-action: pan-y; }
+  .linechart text, .colchart text { fill: var(--muted); font-size: 10.5px; font-family: inherit; }
+  .linechart .grid, .colchart .grid { stroke: rgba(255,255,255,.08); stroke-width: 1; }
+  .linechart .xh { stroke: rgba(255,255,255,.3); stroke-width: 1; }
+  .colchart g { cursor: pointer; }
+  .empty-chart { margin: 0; padding: 14px; border-radius: 12px; background: #181f36; color: var(--muted); font-size: 13px; }
+  .split { display: flex; gap: 2px; height: 14px; border-radius: 7px; overflow: hidden; margin-bottom: 10px; }
+  .split span { min-width: 3px; }
+  .legend { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: #c9cdd9; }
+  .legend li { display: flex; align-items: center; gap: 6px; }
+  .legend i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .legend b { color: var(--text); margin-left: 2px; }
+  .tip { position: fixed; z-index: 40; pointer-events: none; padding: 8px 11px; border-radius: 10px; background: #f2f3f7; color: #10131f; font-size: 12.5px; line-height: 1.35;
+         box-shadow: 0 8px 24px rgba(0,0,0,.45); opacity: 0; transition: opacity .15s; }
+  .tip.on { opacity: 1; }
+  .tip span { display: block; color: #4a5068; } .tip b { display: flex; align-items: center; gap: 6px; font-weight: 800; }
+  .tip i { width: 9px; height: 9px; border-radius: 2px; }
+  .btn.ghost { background: transparent; margin-top: 10px; }
+  #chartTip .btn { padding: 4px 10px; margin-left: 4px; font-size: 12.5px; }
+  .wallets { gap: 6px; background: none; border-radius: 0; }
+  .wallets li { border-radius: 12px; background: #181f36; border: 1px solid rgba(255,255,255,.05); border-left: 4px solid var(--pc, var(--line)); }
+  .accounts li { padding: 10px 12px; border-radius: 12px; background: #181f36; }
+  .accounts .bars span { height: 8px; border-radius: 0 4px 4px 0; }
+  .people li { padding: 10px 12px; border-radius: 12px; background: #181f36; }
+  .people .track { height: 6px; gap: 2px; background: none; }
+  .people .track span:first-child { border-radius: 3px 0 0 3px; } .people .track span:last-child { border-radius: 0 3px 3px 0; }
+  .spark { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 6px; font-size: 12.5px; color: #c9cdd9; }
+  .spark:empty { display: none; }
+  /* téléphone : feuilles qui montent du bas, avec poignée */
+  @media (max-width: 899px) {
+    .screen, .vaultcard { left: 0 !important; right: 0 !important; bottom: 0 !important; border-radius: 22px 22px 0 0; height: auto !important; max-height: calc(100dvh - 120px) !important;
+      padding-bottom: calc(66px + env(safe-area-inset-bottom)); border-bottom: 0; }
+    .screen { height: 74dvh !important; } .vaultcard { max-height: 70dvh !important; }
+    .screen header, .vaultcard header { padding-top: 18px; position: relative; }
+    .screen header::before, .vaultcard header::before { content: ""; position: absolute; left: 50%; top: 7px; width: 40px; height: 4px; margin-left: -20px; border-radius: 4px; background: rgba(255,255,255,.22); }
+    .kpis.three b { font-size: 15px; } .kpis > div { padding: 9px 10px 8px; }
+    .total { font-size: 40px; }
+    .dock { bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 11; }
+    .home { width: calc(100% - 20px); padding: 10px 14px; }
+    .home p { font-size: 12.5px; }
+    .analyse { gap: 0; }
+    .tx .row { padding: 12px 4px; }
+    .seg { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+    .seg::-webkit-scrollbar { display: none; }
+    .speech { max-width: min(280px, calc(100vw - 24px)); }
+  }
   /* les lieux en photo */
   #stage { position: fixed; inset: 0; overflow: hidden; background: #05070f; touch-action: none; user-select: none; -webkit-user-select: none; }
   .scene { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .7s, visibility 0s .7s; }
@@ -300,6 +363,7 @@
 <div class="home" id="home" aria-live="polite">
   <small>Solde total, toutes caisses</small>
   <span class="homeTotal" id="homeTotal">—</span>
+  <div class="spark" id="homeSpark"></div>
   <p id="homeLast">En attente du premier SMS…</p>
   <p class="hint">Touche un bâtiment pour entrer</p>
 </div>
@@ -312,15 +376,15 @@
 <section class="vaultcard" id="vaultCard" aria-label="Coffre des soldes">
   <header><h2>Le coffre</h2><button class="x" data-close aria-label="Revenir au bureau">×</button></header>
   <div class="body">
-    <span class="muted" style="font-size:13px">Solde total</span>
-    <div class="total" id="balTotal">—</div>
-    <p class="hint" style="margin:-6px 0 12px">Touche un petit coffre (ou une ligne) pour l'ouvrir.</p>
-    <ul class="wallets" id="wallets"></ul>
-    <button class="btn" id="openAll" style="margin-bottom:14px">Tout ouvrir</button>
-    <div class="period">
-      <div><span id="periodName">Entrées, 30 j</span><b class="gold" id="sumIn">0 F</b></div>
-      <div><span>Sorties</span><b id="sumOut">0 F</b></div>
-      <div><span>Frais et taxes</span><b class="muted" id="sumFees">0 F</b></div>
+    <div class="hero"><span>Solde total, tous comptes</span><div class="total" id="balTotal">—</div><div class="delta" id="balDelta"></div></div>
+    <section class="block"><h3>Évolution du solde</h3><div class="linechart" id="balChart"></div></section>
+    <section class="block"><h3>Répartition par compte</h3><div id="split"></div></section>
+    <section class="block"><h3>Tes comptes <span class="hint-inline">touche un compte pour l'ouvrir</span></h3><ul class="wallets" id="wallets"></ul>
+      <button class="btn ghost" id="openAll">Tout ouvrir</button></section>
+    <div class="kpis three">
+      <div><span id="periodName">Entrées, 30 j</span><b id="sumIn">0 F</b><i style="background:#c4923a"></i></div>
+      <div><span>Sorties</span><b id="sumOut">0 F</b><i style="background:#7b93d8"></i></div>
+      <div><span>Frais et taxes</span><b id="sumFees">0 F</b></div>
     </div>
     <p class="hint" id="dupInfo"></p>
   </div>
@@ -330,6 +394,7 @@
 <section class="screen" id="scr-ops" aria-label="Opérations">
   <header><h2>Opérations <span class="muted" style="font-size:13px;font-weight:500" id="listInfo"></span></h2><button class="x" data-close aria-label="Revenir au bureau">×</button></header>
   <div class="body">
+    <div class="kpis three" id="opsKpis"></div>
     <div class="tools">
       <div class="seg" role="group" aria-label="Type">
         <button class="chip" data-cat="all" aria-pressed="true">Tout</button>
@@ -351,8 +416,12 @@
 <section class="screen" id="scr-analyse" aria-label="Analyse">
   <header><h2>Analyse</h2><button class="x" data-close aria-label="Revenir au bureau">×</button></header>
   <div class="body analyse">
-    <div><h3>Jour par jour</h3><div class="chart" id="chart"></div><p class="hint" id="chartTip">Touche une barre : la liste des opérations se filtre sur ce jour.</p></div>
-    <div><h3>Par compte</h3><ul class="accounts" id="accounts"></ul><h3>Avec qui</h3><ul class="people" id="people"></ul></div>
+    <div class="kpis four" id="kpis"></div>
+    <section class="block"><h3>Jour par jour</h3>
+      <ul class="legend"><li><i style="background:#c4923a"></i>Entrées</li><li><i style="background:#7b93d8"></i>Sorties et frais</li></ul>
+      <div class="colchart" id="chart"></div><p class="hint" id="chartTip">Touche une colonne : la liste des opérations se filtre sur ce jour.</p></section>
+    <section class="block"><h3>Par compte</h3><ul class="accounts" id="accounts"></ul></section>
+    <section class="block"><h3>Avec qui</h3><ul class="people" id="people"></ul></section>
   </div>
 </section>
 
@@ -372,6 +441,7 @@
   </div>
 </section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="tip" id="tip" role="status"></div>
 <div id="safeTags"></div>
 <div class="guide" id="guide" aria-hidden="true">
   <svg class="hand" viewBox="0 0 64 64" width="56" height="56"><path d="M24 6c3 0 5 2 5 5v17l2-1c2-1 5 0 6 2l1 1 2-1c2-1 5 0 6 2l1 1 1-.5c2-1 5 0 6 2.5v13c0 8-6 14-14 14h-6c-5 0-9-2-12-6L10 40c-2-2-1-5 1-6 2-2 5-1 7 1l1 1V11c0-3 2-5 5-5z" fill="#f2f3f7" stroke="#0f1424" stroke-width="2.5" stroke-linejoin="round"/></svg>
@@ -603,9 +673,9 @@ $("moreBtn").addEventListener("click", () => { state.limit += PAGE; render(); })
 
 // chaque compte a sa couleur et ses initiales
 const PROV = {
-  "Orange Money": { c: "#f0954a", s: "OM" },
-  "Coris Money": { c: "#9b8cff", s: "CM" },
-  "Ecobank": { c: "#45b7a8", s: "EB" }
+  "Orange Money": { c: "#dc7f36", s: "OM" },
+  "Coris Money": { c: "#8e7ef4", s: "CM" },
+  "Ecobank": { c: "#36a393", s: "EB" }
 };
 const provOf = (name) => PROV[name] || { c: "#8e94a9", s: (name || "?").slice(0, 2).toUpperCase() };
 const badge = (name) => { const p = provOf(name); return `<span class="prov" style="background:${p.c}" title="${esc(name || "Compte non identifié")}">${esc(p.s)}</span>`; };
@@ -638,6 +708,104 @@ const revealed = new Set();
 function revealWallet(key) { revealed.add(key); document.querySelectorAll(`.wallets li[data-key="${CSS.escape(key)}"]`).forEach(li => li.classList.remove("locked")); }
 function lockWallets() { revealed.clear(); document.querySelectorAll(".wallets li[data-key]").forEach(li => li.classList.add("locked")); }
 setInterval(() => document.querySelectorAll(".wallets .w").forEach(el => el.textContent = el.dataset.pre + ago(el.dataset.when)), 30000);
+
+// ---------------------------------------------------------------------
+// Diagrammes (SVG, redessinés à la bonne largeur)
+// ---------------------------------------------------------------------
+const C_IN = "#c4923a", C_OUT = "#7b93d8", SURF = "#121728";
+const compact = (v) => Math.abs(v) >= 1e6 ? nf.format(+(v / 1e6).toFixed(1)) + " M" : Math.abs(v) >= 1e4 ? nf.format(Math.round(v / 1e3)) + " k" : nf.format(Math.round(v));
+const ro = new ResizeObserver(es => es.forEach(e => { const el = e.target; if (el._draw && el.clientWidth > 0 && el.clientWidth !== el._w) { el._w = el.clientWidth; el._draw(el.clientWidth); } }));
+function chart(el, draw) { el._draw = draw; el._w = el.clientWidth; ro.observe(el); if (el.clientWidth > 0) draw(el.clientWidth); }
+const tipEl = $("tip");
+function tip(html, x, y) { if (!html) { tipEl.classList.remove("on"); return; } tipEl.innerHTML = html; tipEl.classList.add("on");
+  const r = tipEl.getBoundingClientRect(); tipEl.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, x - r.width / 2)) + "px"; tipEl.style.top = Math.max(8, y - r.height - 12) + "px"; }
+addEventListener("scroll", () => tip(null), true);
+function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; }
+
+// courbe d'une seule série, avec voile léger et point final
+function lineChart(el, pts, { h = 120, label = "" } = {}) {
+  chart(el, (W) => {
+    const data = pts.filter(p => p.v != null);
+    if (data.length < 2) { el.innerHTML = `<p class="empty-chart">Pas encore assez de soldes pour tracer une courbe.</p>`; return; }
+    const padL = 40, padR = 10, padT = 10, padB = 20, iw = W - padL - padR, ih = h - padT - padB;
+    const lo = Math.min(...data.map(p => p.v)), hi = Math.max(...data.map(p => p.v));
+    const min = Math.max(0, lo - (hi - lo) * .15), max = niceMax(hi + (hi - lo) * .05 || hi + 1);
+    const x = (i) => padL + i / (pts.length - 1) * iw, y = (v) => padT + ih - (v - min) / (max - min) * ih;
+    const idx = pts.map((p, i) => [p, i]).filter(([p]) => p.v != null);
+    const path = idx.map(([p, i], k) => `${k ? "L" : "M"}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
+    const area = path + `L${x(idx[idx.length - 1][1]).toFixed(1)},${padT + ih}L${x(idx[0][1]).toFixed(1)},${padT + ih}Z`;
+    const ticks = [min, (min + max) / 2, max].map(v => `<line x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${padL - 6}" y="${y(v) + 3}" text-anchor="end">${compact(v)}</text>`).join("");
+    const xl = [0, pts.length - 1].map(i => `<text x="${x(i)}" y="${h - 4}" text-anchor="${i ? "end" : "start"}">${prettyDay(pts[i].key)}</text>`).join("");
+    const [lp, li] = idx[idx.length - 1];
+    el.innerHTML = `<svg width="${W}" height="${h}" role="img" aria-label="${esc(label)}">${ticks}${xl}<path d="${area}" fill="${C_IN}" opacity=".12"/><path d="${path}" fill="none" stroke="${C_IN}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      <line class="xh" y1="${padT}" y2="${padT + ih}" x1="-9" x2="-9"/><circle class="hdot" r="4" cx="-9" cy="-9" fill="${C_IN}" stroke="${SURF}" stroke-width="2"/>
+      <circle cx="${x(li)}" cy="${y(lp.v)}" r="4" fill="${C_IN}" stroke="${SURF}" stroke-width="2"/></svg>`;
+    const svg = el.firstChild, xh = svg.querySelector(".xh"), hd = svg.querySelector(".hdot");
+    const move = (e) => { const r = svg.getBoundingClientRect(), mx = e.clientX - r.left; let best = idx[0];
+      for (const it of idx) if (Math.abs(x(it[1]) - mx) < Math.abs(x(best[1]) - mx)) best = it;
+      const [p, i] = best; xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); hd.setAttribute("cx", x(i)); hd.setAttribute("cy", y(p.v));
+      tip(`<span>${prettyDay(p.key)}</span><b>${fcfa(p.v)}</b>`, r.left + x(i), r.top + y(p.v)); };
+    svg.addEventListener("pointermove", move); svg.addEventListener("pointerdown", move);
+    svg.addEventListener("pointerleave", () => { tip(null); xh.setAttribute("x1", -9); xh.setAttribute("x2", -9); hd.setAttribute("cx", -9); });
+  });
+}
+
+// colonnes jour par jour : entrées vers le haut, sorties vers le bas
+function dayColumns(el, days, onPick) {
+  chart(el, (W) => {
+    const h = 170, padL = 40, padR = 6, padT = 8, padB = 20, iw = W - padL - padR, mid = padT + (h - padT - padB) * .55;
+    const mx = niceMax(Math.max(1, ...days.map(d => Math.max(d.in, d.out)))), up = mid - padT, dn = h - padB - mid;
+    const band = iw / days.length, bw = Math.max(2, Math.min(24, band - 2));
+    const R = (x, y0, hh, w, upward) => { if (hh < .5) return ""; const r = Math.min(4, w / 2, hh);
+      return upward ? `M${x},${y0}V${y0 - hh + r}Q${x},${y0 - hh} ${x + r},${y0 - hh}H${x + w - r}Q${x + w},${y0 - hh} ${x + w},${y0 - hh + r}V${y0}Z`
+                    : `M${x},${y0}V${y0 + hh - r}Q${x},${y0 + hh} ${x + r},${y0 + hh}H${x + w - r}Q${x + w},${y0 + hh} ${x + w},${y0 + hh - r}V${y0}Z`; };
+    const bars = days.map((d, i) => { const x = padL + i * band + (band - bw) / 2, dim = state.day && state.day !== d.key ? ' opacity=".35"' : "";
+      return `<g data-i="${i}"${dim}><rect x="${padL + i * band}" y="${padT}" width="${band}" height="${h - padT - padB}" fill="transparent"/>
+        <path d="${R(x, mid - 1, d.in / mx * up, bw, true)}" fill="${C_IN}"/><path d="${R(x, mid + 1, d.out / mx * dn, bw, false)}" fill="${C_OUT}"/></g>`; }).join("");
+    const lab = [0, Math.floor(days.length / 2), days.length - 1].filter((v, i, a) => a.indexOf(v) === i && days[v])
+      .map((i, k, a) => `<text x="${padL + i * band + band / 2}" y="${h - 4}" text-anchor="${k === 0 ? "start" : k === a.length - 1 ? "end" : "middle"}">${prettyDay(days[i].key)}</text>`).join("");
+    el.innerHTML = `<svg width="${W}" height="${h}" role="img" aria-label="Entrées et sorties par jour">
+      <line class="grid" x1="${padL}" x2="${W - padR}" y1="${mid}" y2="${mid}"/><text x="${padL - 6}" y="${padT + 8}" text-anchor="end">${compact(mx)}</text><text x="${padL - 6}" y="${mid + 3}" text-anchor="end">0</text>
+      <text x="${padL - 6}" y="${h - padB}" text-anchor="end">${compact(mx)}</text>${bars}${lab}</svg>`;
+    el.querySelectorAll("g[data-i]").forEach(g => {
+      const d = days[+g.dataset.i];
+      const show = (e) => { const r = g.getBoundingClientRect(); tip(`<span>${prettyDay(d.key)} · ${d.n} op.</span><b><i style="background:${C_IN}"></i>+${fcfa(d.in)}</b><b><i style="background:${C_OUT}"></i>−${fcfa(d.out)}</b>`, r.left + r.width / 2, r.top + 10); };
+      g.addEventListener("pointerenter", show); g.addEventListener("pointerleave", () => tip(null));
+      g.addEventListener("click", (e) => { show(e); onPick(d); });
+    });
+  });
+}
+
+// barre de répartition à 100 % (soldes par opérateur)
+function splitBar(el, items) {
+  const tot = items.reduce((s, x) => s + Math.max(0, x.v), 0);
+  if (!tot) { el.innerHTML = ""; return; }
+  el.innerHTML = `<div class="split" role="img" aria-label="Répartition du solde par compte">${items.map(x => `<span style="flex:${Math.max(0, x.v)};background:${x.c}" title="${esc(x.name)}"></span>`).join("")}</div>
+    <ul class="legend">${items.map(x => `<li><i style="background:${x.c}"></i>${esc(x.name)}<b>${Math.round(Math.max(0, x.v) / tot * 100)} %</b></li>`).join("")}</ul>`;
+}
+
+// petite courbe sans axe pour le bandeau d'accueil
+function spark(el, pts) {
+  const data = pts.filter(p => p.v != null); if (data.length < 2) { el.innerHTML = ""; return; }
+  const W = 160, h = 34, lo = Math.min(...data.map(p => p.v)), hi = Math.max(...data.map(p => p.v)) || 1;
+  const x = (i) => 2 + i / (data.length - 1) * (W - 8), y = (v) => 4 + (h - 8) * (1 - (v - lo) / ((hi - lo) || 1));
+  const d = data.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
+  const last = data[data.length - 1], first = data[0], diff = last.v - first.v;
+  el.innerHTML = `<svg width="${W}" height="${h}" aria-hidden="true"><path d="${d}" fill="none" stroke="${C_IN}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="${x(data.length - 1)}" cy="${y(last.v)}" r="4" fill="${C_IN}" stroke="#141a2e" stroke-width="2"/></svg><span>${diff >= 0 ? "+" : "−"}${fcfa(Math.abs(Math.round(diff)))} en ${PERIOD_SHORT[state.period]}</span>`;
+}
+
+// solde total jour par jour, à partir du dernier solde lu de chaque compte
+function balanceSeries(keys) {
+  const hist = new Map();
+  for (const tx of [...all].sort((a, b) => sortDate(a).localeCompare(sortDate(b)))) {
+    const k = walletOf(tx); if (!k || tx.balance_after == null || !dayKey(tx)) continue;
+    if (!hist.has(k.key)) hist.set(k.key, []); hist.get(k.key).push([dayKey(tx), tx.balance_after]);
+  }
+  return keys.map(key => { let s = 0, any = false;
+    for (const h of hist.values()) { let v = null; for (const [dk, b] of h) { if (dk <= key) v = b; else break; } if (v != null) { s += v; any = true; } }
+    return { key, v: any ? s : null }; });
+}
 
 // ---------------------------------------------------------------------
 // Rendu des panneaux
@@ -708,9 +876,20 @@ function render() {
   const maxA = Math.max(1, ...accList.map(([, e]) => Math.max(e.in, e.out)));
   $("accounts").innerHTML = accList.map(([k, e]) => `<li><span>${badge(k === "Non identifié" ? null : k)}<b>${esc(k)}</b> <span class="muted" style="font-size:12.5px">${e.n} op.</span></span>
       <span style="text-align:right;font-size:13px"><span class="gold">+${fcfa(e.in)}</span><br>−${fcfa(e.out)}</span>
-      <span class="bars"><span style="width:${e.in / maxA * 100}%;background:var(--gold)"></span><span style="width:${e.out / maxA * 100}%;background:var(--silver)"></span></span></li>`).join("")
+      <span class="bars"><span style="width:${Math.max(e.in ? 2 : 0, e.in / maxA * 100)}%;background:${C_IN}"></span><span style="width:${Math.max(e.out ? 2 : 0, e.out / maxA * 100)}%;background:${C_OUT}"></span></span></li>`).join("")
     || `<li class="muted">Aucune opération sur cette période.</li>`;
-  const days = renderChart(period);
+  const allDays = renderChart(period);
+  const days = allDays.slice(-14);
+  const net = sIn - sOut, ops = period.length;
+  $("kpis").innerHTML = [["Entrées", "+" + fcfa(Math.round(sIn)), C_IN], ["Sorties", "−" + fcfa(Math.round(sOut)), C_OUT], ["Net", (net >= 0 ? "+" : "−") + fcfa(Math.abs(Math.round(net))), null], ["Opérations", nf.format(ops), null]]
+    .map(([l, v, c]) => `<div><span>${l}</span><b>${v}</b>${c ? `<i style="background:${c}"></i>` : ""}</div>`).join("");
+  $("opsKpis").innerHTML = [["Opérations", nf.format(ops)], ["Entrées", "+" + compact(sIn) + " F"], ["Sorties", "−" + compact(sOut) + " F"]].map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join("");
+  splitBar($("split"), wallets.map(w => ({ name: w.name + (w.detail ? " · " + w.detail.replace("Compte ", "") : ""), v: w.balance, c: provOf(w.name).c })));
+  const bal = balanceSeries(allDays.map(d => d.key));
+  lineChart($("balChart"), bal, { label: "Évolution du solde total" });
+  spark($("homeSpark"), bal);
+  const firstB = bal.find(p => p.v != null), lastB = [...bal].reverse().find(p => p.v != null);
+  $("balDelta").innerHTML = firstB && lastB && firstB !== lastB ? `<b class="${lastB.v >= firstB.v ? "up" : "down"}">${lastB.v >= firstB.v ? "▲ +" : "▼ −"}${fcfa(Math.abs(Math.round(lastB.v - firstB.v)))}</b> sur ${PERIOD_SHORT[state.period]}` : "";
   series = { sums: { in: sIn, out: sOut, fees: sFees }, days, people };
   office.paint(wallets, all, series);
 }
@@ -730,26 +909,13 @@ function renderChart(period) {
   if (state.period === "all" && map.size) { const f = new Date([...map.keys()].sort()[0] + "T12:00"); if (f < first) first = f; }
   const days = []; for (let d = new Date(first); d <= end; d.setDate(d.getDate() + 1)) { const k = iso(d); days.push({ key: k, ...(map.get(k) || { in: 0, out: 0, n: 0 }) }); }
   const shown = days.slice(-60);
-  const W = 600, H = 150, mid = 78, max = Math.max(1, ...shown.map(d => Math.max(d.in, d.out)));
-  const bw = W / shown.length, pad = Math.max(1, bw * 0.22);
-  const bars = shown.map((d, i) => {
-    const x = i * bw + pad / 2, w = bw - pad, hi = d.in / max * (mid - 14), ho = d.out / max * (H - mid - 22);
-    const op = state.day ? (state.day === d.key ? "1" : ".35") : "1";
-    return `<g data-k="${d.key}" opacity="${op}"><rect x="${x}" y="0" width="${bw - pad / 2}" height="${H}" fill="transparent"/>` +
-      (d.in ? `<rect x="${x}" y="${mid - hi}" width="${w}" height="${hi}" rx="${Math.min(3, w / 2)}" fill="var(--gold)"/>` : "") +
-      (d.out ? `<rect x="${x}" y="${mid + 2}" width="${w}" height="${ho}" rx="${Math.min(3, w / 2)}" fill="var(--silver)"/>` : "") + "</g>";
-  }).join("");
-  const ticks = [0, Math.floor(shown.length / 2), shown.length - 1].filter((v, i, a) => a.indexOf(v) === i && shown[v])
-    .map(i => `<text x="${Math.min(W - 30, i * bw + 2)}" y="${H - 4}">${prettyDay(shown[i].key)}</text>`).join("");
-  $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Entrées et sorties par jour"><line class="axis" x1="0" x2="${W}" y1="${mid + 1}" y2="${mid + 1}"/>${bars}${ticks}</svg>`;
-  $("chart").querySelectorAll("g[data-k]").forEach(g => g.addEventListener("click", () => {
-    const d = shown.find(x => x.key === g.dataset.k);
+  dayColumns($("chart"), shown, (d) => {
     state.day = state.day === d.key ? null : d.key;
-    $("chartTip").innerHTML = d.n ? `${prettyDay(d.key)} : <span class="gold">+${fcfa(d.in)}</span> · −${fcfa(d.out)} · ${d.n} op. <button class="btn" id="seeDay" style="padding:3px 10px;margin-left:6px">Voir</button>` : `${prettyDay(d.key)} : aucune opération.`;
+    $("chartTip").innerHTML = state.day ? `${prettyDay(d.key)} : +${fcfa(d.in)} · −${fcfa(d.out)} · ${d.n} op. <button class="btn" id="seeDay">Voir ces opérations</button>` : "Touche une colonne : la liste des opérations se filtre sur ce jour.";
     render();
     const see = $("seeDay"); if (see) see.addEventListener("click", () => office.go("ops"));
-  }));
-  return shown.slice(-14);
+  });
+  return shown;
 }
 
 // ---------------------------------------------------------------------
@@ -915,9 +1081,9 @@ const office = (() => {
 
   // ---- panneaux
   let panelOpen = null;
-  function openPanel(n) { panelOpen = n; document.querySelectorAll(".screen").forEach(s => s.classList.toggle("open", s.id === "scr-" + n)); $("reopen").classList.add("hidden"); if (isNarrow()) hostHide(); }
+  function openPanel(n) { panelOpen = n; if (isNarrow()) { $("cityTitle").classList.remove("on"); speakPt = null; } document.querySelectorAll(".screen").forEach(s => s.classList.toggle("open", s.id === "scr-" + n)); $("reopen").classList.add("hidden"); if (isNarrow()) hostHide(); }
   function closePanels() { panelOpen = null; document.querySelectorAll(".screen").forEach(s => s.classList.remove("open")); }
-  function openVaultCard() { $("vaultCard").classList.add("open"); $("reopen").classList.add("hidden"); }
+  function openVaultCard() { $("vaultCard").classList.add("open"); $("vaultCard").querySelector(".body").scrollTop = 0; $("reopen").classList.add("hidden"); }
   function closeVaultCard() { $("vaultCard").classList.remove("open"); }
   const isNarrow = () => innerWidth < 900;
   document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => {
@@ -964,8 +1130,8 @@ const office = (() => {
   }
   async function enter(name) {
     if (name === "place") { if (lastPaint) hostShow(isNarrow() ? "Touche un bâtiment pour entrer. Glisse l'écran pour voir les autres." : "Touche un bâtiment pour entrer. Ton solde total est en bas.", "left", isNarrow() ? 5000 : 9000); return; }
-    if (name === "ops") { openPanel("ops"); speak([1338, 300], `Voici tes opérations : ${lastPaint ? lastPaint[1].length : 0} au total. Touche une ligne pour lire le SMS.`); return; }
-    if (name === "analyse") { openPanel("analyse"); speak([1470, 300], lastPaint ? `Sur la période : +${fcfa(Math.round(lastPaint[2].sums.in))} entrés, −${fcfa(Math.round(lastPaint[2].sums.out))} sortis.` : "Voici l'analyse."); return; }
+    if (name === "ops") { openPanel("ops"); if (!isNarrow()) speak([1338, 300], `Voici tes opérations : ${lastPaint ? lastPaint[1].length : 0} au total. Touche une ligne pour lire le SMS.`); return; }
+    if (name === "analyse") { openPanel("analyse"); if (!isNarrow()) speak([400, 330], lastPaint ? `Sur la période : +${fcfa(Math.round(lastPaint[2].sums.in))} entrés, −${fcfa(Math.round(lastPaint[2].sums.out))} sortis.` : "Voici l'analyse."); return; }
     if (name === "overview") { speak([866, 345], "Bienvenue au Siège. À gauche ton solde, à droite ta dernière opération. Touche un écran."); return; }
     if (name === "coffre") return openVault();
   }
