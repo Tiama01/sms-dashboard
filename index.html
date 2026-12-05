@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f1424">
+<meta http-equiv="Cache-Control" content="no-cache">
 <title>Flux · ton argent en direct</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -329,7 +330,7 @@
   .toast.show { transform: none; opacity: 1; }
   .nogl { position: fixed; inset: 0; display: grid; place-items: center; padding: 30px; text-align: center; color: var(--muted); }
   @media (max-width: 520px) { .dock button { padding: 9px 8px; font-size: 12.5px; } .live { font-size: 0; } .live::before { margin: 0; } .pill .chip { padding: 6px 8px; } .top { padding-left: 12px; padding-right: 12px; } }
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .wheel.spin { animation-duration: .6s; } }
 </style>
 </head>
 <body>
@@ -337,7 +338,7 @@
 <div class="loading" id="loading">Ouverture de la ville…</div>
 
 <header class="top">
-  <div class="brand"><i></i>Flux <span id="live" class="live hidden">en direct</span></div>
+  <div class="brand" title="version 10"><i></i>Flux <span id="live" class="live hidden">en direct</span></div>
   <div class="right">
     <div class="pill hidden" id="periodPill" role="group" aria-label="Période">
       <button class="chip" data-period="7" aria-pressed="false">7 j</button>
@@ -726,7 +727,7 @@ function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Ma
 function lineChart(el, pts, { h = 120, label = "" } = {}) {
   chart(el, (W) => {
     const data = pts.filter(p => p.v != null);
-    if (data.length < 2) { el.innerHTML = `<p class="empty-chart">Pas encore assez de soldes pour tracer une courbe.</p>`; return; }
+    if (data.length < 2) { el.innerHTML = `<p class="empty-chart">La courbe apparaît dès le deuxième SMS qui indique un solde.</p>`; return; }
     const padL = 40, padR = 10, padT = 10, padB = 20, iw = W - padL - padR, ih = h - padT - padB;
     const lo = Math.min(...data.map(p => p.v)), hi = Math.max(...data.map(p => p.v));
     const min = Math.max(0, lo - (hi - lo) * .15), max = niceMax(hi + (hi - lo) * .05 || hi + 1);
@@ -744,7 +745,7 @@ function lineChart(el, pts, { h = 120, label = "" } = {}) {
     const move = (e) => { const r = svg.getBoundingClientRect(), mx = e.clientX - r.left; let best = idx[0];
       for (const it of idx) if (Math.abs(x(it[1]) - mx) < Math.abs(x(best[1]) - mx)) best = it;
       const [p, i] = best; xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); hd.setAttribute("cx", x(i)); hd.setAttribute("cy", y(p.v));
-      tip(`<span>${prettyDay(p.key)}</span><b>${fcfa(p.v)}</b>`, r.left + x(i), r.top + y(p.v)); };
+      tip(`<span>${p.when || prettyDay(p.key)}</span><b>${fcfa(p.v)}</b>`, r.left + x(i), r.top + y(p.v)); };
     svg.addEventListener("pointermove", move); svg.addEventListener("pointerdown", move);
     svg.addEventListener("pointerleave", () => { tip(null); xh.setAttribute("x1", -9); xh.setAttribute("x2", -9); hd.setAttribute("cx", -9); });
   });
@@ -796,6 +797,15 @@ function spark(el, pts) {
 }
 
 // solde total jour par jour, à partir du dernier solde lu de chaque compte
+function balanceSteps() {
+  const cur = new Map(), out = [];
+  for (const tx of [...all].sort((a, b) => sortDate(a).localeCompare(sortDate(b)))) {
+    const k = walletOf(tx); if (!k || tx.balance_after == null || !sortDate(tx)) continue;
+    cur.set(k.key, tx.balance_after);
+    if (inPeriod(tx)) out.push({ key: sortDate(tx).slice(0, 10), when: prettyDate(tx), v: [...cur.values()].reduce((s, x) => s + x, 0) });
+  }
+  return out;
+}
 function balanceSeries(keys) {
   const hist = new Map();
   for (const tx of [...all].sort((a, b) => sortDate(a).localeCompare(sortDate(b)))) {
@@ -885,7 +895,7 @@ function render() {
     .map(([l, v, c]) => `<div><span>${l}</span><b>${v}</b>${c ? `<i style="background:${c}"></i>` : ""}</div>`).join("");
   $("opsKpis").innerHTML = [["Opérations", nf.format(ops)], ["Entrées", "+" + compact(sIn) + " F"], ["Sorties", "−" + compact(sOut) + " F"]].map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join("");
   splitBar($("split"), wallets.map(w => ({ name: w.name + (w.detail ? " · " + w.detail.replace("Compte ", "") : ""), v: w.balance, c: provOf(w.name).c })));
-  const bal = balanceSeries(allDays.map(d => d.key));
+  const bal = balanceSteps();
   lineChart($("balChart"), bal, { label: "Évolution du solde total" });
   spark($("homeSpark"), bal);
   const firstB = bal.find(p => p.v != null), lastB = [...bal].reverse().find(p => p.v != null);
@@ -964,15 +974,17 @@ const office = (() => {
   // ---- caméra : un cadrage (point visé + zoom) qui couvre l'écran
   let cur = null, cam = { fx: .5, fy: .5, z: 1 }, tw = null, busy = false, introOn = false, opened = false;
   const par = { x: 0, y: 0, tx: 0, ty: 0 };
-  let drag = null, lastInput = 0, panDir = 1;
+  let drag = null, lastInput = 0, panDir = 1, kb = 0;
   const portrait = () => innerWidth / innerHeight < 0.9;
   const cover = () => Math.max(innerWidth / W, innerHeight / H) * 1.025;
   function range(s) { const hx = innerWidth / (2 * W * s), hy = innerHeight / (2 * H * s); return { x0: hx, x1: 1 - hx, y0: hy, y1: 1 - hy }; }
   function layout(t) {
     const sc = SC[cur]; if (!sc) return;
-    let z = cam.z; if (!reduceMotion && !tw) z *= 1 + 0.025 * Math.sin(t / 6000);
+    kb += ((!reduceMotion && !tw && !busy ? 1 : 0) - kb) * .02;
+    let z = cam.z * (1 + kb * (.05 + .05 * Math.sin(t / 7000))), fx = cam.fx + kb * .025 * Math.sin(t / 11000), fy = cam.fy + kb * .015 * Math.cos(t / 9000);
     const s = cover() * z;
-    let tx = innerWidth / 2 - cam.fx * W * s + par.x * 16, ty = innerHeight / 2 - cam.fy * H * s + par.y * 10;
+    const amp = isNarrow() ? 34 : 18;
+    let tx = innerWidth / 2 - fx * W * s + par.x * amp, ty = innerHeight / 2 - fy * H * s + par.y * amp * .6;
     tx = Math.min(0, Math.max(innerWidth - W * s, tx)); ty = Math.min(0, Math.max(innerHeight - H * s, ty));
     sc.plate.style.transform = `translate3d(${tx}px,${ty}px,0) scale(${s})`;
     sc.m = { s, tx, ty };
@@ -993,6 +1005,16 @@ const office = (() => {
   stage.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; const s = SC[cur].m.s, r = range(s);
     drag = { x: e.clientX, y: e.clientY, fx: Math.min(r.x1, Math.max(r.x0, cam.fx)), fy: Math.min(r.y1, Math.max(r.y0, cam.fy)), moved: false }; lastInput = performance.now(); });
   addEventListener("pointerup", () => { drag = null; });
+  // téléphone : la photo suit l'inclinaison
+  let gyroAsked = false;
+  function gyro(e) { if (e.gamma == null) return; par.tx = Math.max(-1, Math.min(1, e.gamma / 22)); par.ty = Math.max(-1, Math.min(1, (e.beta - 50) / 22)); }
+  function askGyro() {
+    if (gyroAsked || reduceMotion) return; gyroAsked = true;
+    const D = window.DeviceOrientationEvent;
+    if (D && typeof D.requestPermission === "function") D.requestPermission().then(s => { if (s === "granted") addEventListener("deviceorientation", gyro); }).catch(() => {});
+    else if (D) addEventListener("deviceorientation", gyro);
+  }
+  addEventListener("touchend", askGyro, { once: true });
 
   // ---- particules dessinées dans la photo
   const parts = [];
@@ -1009,7 +1031,6 @@ const office = (() => {
     }
   }
   function fireworks(n = 3) {
-    if (reduceMotion) return;
     const cols = ["#ffd98a", "#fff4d6", "#a9bdff", "#7fe0cf", "#ffb070"];
     for (let k = 0; k < n; k++) setTimeout(() => { if (cur !== "place") return;
       const x = 250 + rnd() * 1170, y = 70 + rnd() * 170, c = [cols[Math.floor(rnd() * cols.length)]];
@@ -1026,7 +1047,6 @@ const office = (() => {
   function draw(t, dt) {
     const sc = SC[cur]; if (!sc) return;
     const g = sc.ctx; g.clearRect(0, 0, W, H);
-    if (reduceMotion) return;
     const s = t / 1000;
     g.globalCompositeOperation = "lighter";
     (LAMPS[cur] || []).forEach(([x, y], i) => { const a = .16 + .08 * Math.sin(s * 2.2 + i * 1.7);
@@ -1220,8 +1240,8 @@ const office = (() => {
     if (tw) { const k = Math.min(1, (t - tw.t0) / tw.dur), e = ease(k);
       for (const key of ["fx", "fy", "z"]) cam[key] = tw.from[key] + (tw.to[key] - tw.from[key]) * e;
       if (k >= 1) { const r = tw.res; tw = null; r(); } }
-    else if (cur === "place" && portrait() && !busy && !introOn && !drag && t - lastInput > 3500 && !reduceMotion) {
-      const r = range(SC.place.m.s); cam.fx = Math.min(r.x1, Math.max(r.x0, cam.fx)) + panDir * dt * .018;
+    else if (portrait() && !busy && !introOn && !drag && t - lastInput > 3500 && !reduceMotion) {
+      const r = range(SC[cur].m.s); cam.fx = Math.min(r.x1, Math.max(r.x0, cam.fx)) + panDir * dt * (cur === "place" ? .03 : .012);
       if (cam.fx > r.x1) panDir = -1; if (cam.fx < r.x0) panDir = 1;
     }
     layout(t); draw(t, dt); placeSpeech(performance.now());
