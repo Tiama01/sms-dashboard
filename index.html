@@ -499,6 +499,50 @@
   .shake { animation: shake .45s; }
   @keyframes shake { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
   @media (max-width: 520px) { .lockbtn span { display: none; } .lockbtn { padding: 8px 10px; } }
+
+  /* écrans dans les photos : blancs et sobres */
+  .plate .tv, .plate .bigscreen, .plate .mon { background: rgba(255,255,255,.93); color: var(--bord); box-shadow: 0 0 40px rgba(255,255,255,.25), inset 0 0 0 1px rgba(122,31,46,.15); }
+  .plate .tv small, .plate .bigscreen small, .plate .mon small { color: var(--muted); }
+  .plate .tv em { color: var(--bord); } .plate .tv span, .plate .bigscreen span { color: var(--text); }
+  .plate .tv .gold, .plate .bigscreen .gold, .plate .mon .gold { color: var(--bord); }
+  .plate .bigscreen .nums b:last-child { color: var(--rose); }
+  .bigscreen::after { content: "Touche l'écran pour le détail"; position: absolute; right: 30px; bottom: 18px; font-size: 18px; color: var(--muted); font-weight: 700; }
+  /* menu ⋯ */
+  .menuwrap { position: relative; }
+  .btn.round { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; }
+  .menu { position: absolute; right: 0; top: calc(100% + 8px); min-width: 230px; padding: 8px; border-radius: 22px; background: #fff; box-shadow: 0 20px 50px rgba(30,4,10,.45); z-index: 20;
+          transform-origin: top right; animation: pop .25s cubic-bezier(.3,1.4,.5,1); }
+  .menu button { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: transparent; padding: 12px 12px; border-radius: 14px; text-align: left; font-weight: 700; color: var(--text); cursor: pointer; }
+  .menu button:hover { background: var(--tint); }
+  .menu .ico { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 10px; background: var(--tint); color: var(--bord); font-size: 14px; }
+  .menu [aria-checked="true"] .ico { background: var(--bord); color: #fff; }
+  .recapbtn { pointer-events: auto; margin-top: 10px; border: 0; border-radius: 999px; padding: 9px 16px; background: var(--bord); color: #fff; font-weight: 800; cursor: pointer;
+              box-shadow: 0 6px 18px rgba(122,31,46,.4); animation: breathe2 2.8s ease-in-out infinite; }
+  @keyframes breathe2 { 50% { transform: scale(1.04); } }
+  /* « Ta semaine en bref » */
+  .recap { position: fixed; inset: 0; z-index: 35; background: radial-gradient(ellipse at 30% 20%, #9b2c40, #4f111b 70%); color: #fff; display: grid; place-items: center;
+           opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; user-select: none; -webkit-user-select: none; }
+  .recap.on { opacity: 1; visibility: visible; transition: opacity .35s; }
+  .rbars { position: absolute; top: calc(14px + env(safe-area-inset-top)); left: 14px; right: 60px; display: flex; gap: 5px; }
+  .rbars span { flex: 1; height: 4px; border-radius: 4px; background: rgba(255,255,255,.3); overflow: hidden; } .rbars i { display: block; height: 100%; width: 0; background: #fff; }
+  .rclose { position: absolute; top: calc(6px + env(safe-area-inset-top)); right: 10px; width: 42px; height: 42px; border: 0; border-radius: 50%; background: rgba(255,255,255,.15); color: #fff; font-size: 26px; cursor: pointer; }
+  .rslides { position: absolute; inset: 60px 0 0; display: grid; place-items: center; padding: 20px 26px 60px; cursor: pointer; }
+  .rslide { width: min(520px, 100%); text-align: center; animation: rise .6s cubic-bezier(.2,.9,.3,1) both; position: relative; }
+  .rslide small { display: block; font-size: 15px; font-weight: 700; opacity: .8; margin-bottom: 14px; animation: rise .5s both; }
+  .rslide .big { display: block; font-size: clamp(44px, 13vw, 84px); font-weight: 800; letter-spacing: -.03em; line-height: 1; white-space: nowrap; animation: pop .6s .1s cubic-bezier(.3,1.5,.5,1) both; }
+  .rslide .title { display: block; font-size: clamp(28px, 8vw, 46px); font-weight: 800; line-height: 1.15; animation: pop .6s .1s cubic-bezier(.3,1.5,.5,1) both; }
+  .rslide p { font-size: 17px; opacity: .9; margin: 16px 0 0; animation: rise .6s .3s both; } .rslide p span { opacity: .7; font-size: 14px; }
+  .rhint { margin-top: 40px; font-size: 13px; opacity: .6; animation: blink 2s infinite; }
+  .rmini { display: flex; gap: 10px; justify-content: center; align-items: flex-end; height: 120px; margin-top: 30px; }
+  .rmini span { width: 26px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; }
+  .rmini i { width: 100%; border-radius: 8px 8px 3px 3px; background: #fff; transform-origin: bottom; animation: grow .7s cubic-bezier(.2,.9,.3,1.2) both; }
+  .rmini span:nth-child(2) i { animation-delay: .06s; } .rmini span:nth-child(3) i { animation-delay: .12s; } .rmini span:nth-child(4) i { animation-delay: .18s; }
+  .rmini span:nth-child(5) i { animation-delay: .24s; } .rmini span:nth-child(6) i { animation-delay: .3s; } .rmini span:nth-child(7) i { animation-delay: .36s; }
+  .rmini em { font-style: normal; font-size: 12px; opacity: .7; }
+  .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  .confetti i { position: absolute; top: -20px; width: 9px; height: 15px; border-radius: 3px; background: #fff; animation: fall linear forwards; }
+  .confetti i:nth-child(3n) { background: #f3a5b3; } .confetti i:nth-child(4n) { width: 7px; height: 7px; border-radius: 50%; }
+  @keyframes fall { to { top: 110%; transform: translateX(40px) rotate(720deg); } }
 </style>
 </head>
 <body>
@@ -516,8 +560,15 @@
     </div>
     <img id="avatar" class="avatar hidden" src="assets/avatar.jpg" alt="" width="36" height="36">
     <button id="lockBtn" class="btn lockbtn hidden" aria-pressed="false" aria-label="Afficher les soldes et les noms"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path class="shackle" d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Afficher</span></button>
-    <button id="guideBtn" class="btn hidden" title="Revoir la visite guidée" aria-label="Revoir la visite guidée">?</button>
-    <button id="logoutBtn" class="btn hidden" title="Se déconnecter">Sortir</button>
+    <div class="menuwrap">
+      <button id="menuBtn" class="btn round hidden" aria-haspopup="menu" aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+      <div class="menu hidden" id="menu" role="menu">
+        <button role="menuitem" id="mRecap"><span class="ico">▶</span>Ta semaine en bref</button>
+        <button role="menuitemcheckbox" id="mSound" aria-checked="false"><span class="ico">♪</span><span id="mSoundTxt">Sons : coupés</span></button>
+        <button role="menuitem" id="guideBtn" class="hidden"><span class="ico">?</span>Visite guidée</button>
+        <button role="menuitem" id="logoutBtn" class="hidden"><span class="ico">⎋</span>Se déconnecter</button>
+      </div>
+    </div>
   </div>
 </header>
 
@@ -536,6 +587,7 @@
   <div class="spark" id="homeSpark"></div>
   <p id="homeLast">En attente du premier SMS…</p>
   <p class="hint">Touche un bâtiment pour entrer</p>
+  <button class="recapbtn" id="homeRecap" type="button">▶ Ta semaine en bref</button>
 </div>
 <div id="speech" class="speech" role="status" aria-live="polite"><span id="speechText"></span></div>
 <button id="skipIntro" class="btn skip hidden">Passer l'intro</button>
@@ -621,6 +673,11 @@
     <p class="err" id="codeErr" role="alert"></p>
     <div class="actions"><button type="button" class="btn" id="codeCancel">Annuler</button><button type="submit" class="btn main">Afficher</button></div>
   </form>
+</section>
+<section id="recap" class="recap" aria-hidden="true" aria-label="Ta semaine en bref">
+  <div class="rbars" id="rBars"></div>
+  <button class="rclose" id="rClose" aria-label="Fermer">×</button>
+  <div class="rslides" id="rSlides" aria-live="polite"></div>
 </section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="tip" id="tip" role="status"></div>
@@ -837,6 +894,33 @@ function countTo(el, to, small = false) {
 }
 
 // ---------------------------------------------------------------------
+// Sons (synthétisés, coupés par défaut)
+// ---------------------------------------------------------------------
+const sfx = (() => {
+  let ctx = null, on = false; try { on = localStorage.getItem("flux_son") === "1"; } catch (e) {}
+  const ac = () => { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === "suspended") ctx.resume(); return ctx; };
+  function tone(f, d, type = "sine", v = .12, when = 0, slide) { const c = ac(), o = c.createOscillator(), g = c.createGain(), t = c.currentTime + when;
+    o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(c.destination); o.start(t); o.stop(t + d + .05); }
+  function noise(d, v = .15, when = 0, freq = 1200) { const c = ac(), b = c.createBuffer(1, Math.ceil(c.sampleRate * d), c.sampleRate), a = b.getChannelData(0);
+    for (let i = 0; i < a.length; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / a.length);
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; f.type = "bandpass"; f.frequency.value = freq; g.gain.value = v; s.connect(f).connect(g).connect(c.destination); s.start(c.currentTime + when); }
+  const P = {
+    tap: () => tone(700, .06, "triangle", .05),
+    whoosh: () => noise(.55, .14, 0, 650),
+    coin: () => { tone(1320, .12, "triangle", .1); tone(1760, .3, "triangle", .08, .07); },
+    wheel: () => { for (let i = 0; i < 8; i++) noise(.05, .16, i * .16, 2600); },
+    open: () => { tone(110, .9, "sawtooth", .04, 0, 55); noise(1, .14, 0, 380); },
+    bills: () => { for (let i = 0; i < 12; i++) noise(.07, .07, i * .07 + Math.random() * .03, 3200); },
+    chime: () => [784, 988, 1175].forEach((f, i) => tone(f, .4, "sine", .08, i * .09)),
+    boom: () => { noise(.7, .22, 0, 260); tone(85, .55, "sine", .1, 0, 40); },
+    error: () => tone(200, .2, "square", .04)
+  };
+  return { play: (n) => { if (on) try { P[n](); } catch (e) {} }, get on() { return on; },
+    set(v) { on = v; try { localStorage.setItem("flux_son", v ? "1" : "0"); } catch (e) {} if (v) { ac(); P.chime(); } } };
+})();
+
+// ---------------------------------------------------------------------
 // Confidentialité : soldes et noms masqués tant que le code n'est pas saisi
 // (seule l'empreinte SHA-256 du code est dans la page, jamais le code)
 // ---------------------------------------------------------------------
@@ -891,8 +975,8 @@ $("codeForm").addEventListener("submit", (e) => {
   const inp = $("codeInput"), card = $("codeView").querySelector(".card");
   if (Date.now() < blockedUntil) { $("codeErr").textContent = `Trop d'essais. Réessaie dans ${Math.ceil((blockedUntil - Date.now()) / 1000)} s.`; return; }
   if (!inp.value) { $("codeErr").textContent = "Entre ton code."; return; }
-  if (sha256(inp.value.trim()) === CODE_HASH) { fails = 0; setUnlocked(true); closeCode(true); toast("Soldes et noms affichés. Ils se masquent si tu quittes la page."); return; }
-  fails++; inp.value = ""; card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
+  if (sha256(inp.value.trim()) === CODE_HASH) { fails = 0; sfx.play("coin"); setUnlocked(true); closeCode(true); toast("Soldes et noms affichés. Ils se masquent si tu quittes la page."); return; }
+  fails++; sfx.play("error"); inp.value = ""; card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
   if (fails >= 5) { blockedUntil = Date.now() + 30000; fails = 0; $("codeErr").textContent = "Code incorrect. Attends 30 secondes avant de réessayer."; }
   else $("codeErr").textContent = "Code incorrect.";
 });
@@ -1211,7 +1295,7 @@ const office = (() => {
     facade: { img: "facade.webp", focus: [0.5, 0.55], name: "La Banque", label: "Le coffre est au sous-sol" },
     coffre: { img: "vault.webp", focus: [0.52, 0.5], name: "Le coffre", label: "Tes soldes" },
     ops: { img: "agence.webp", focus: [0.72, 0.5], name: "L'Agence", label: "Tes opérations" },
-    analyse: { img: "analyse.webp", focus: [0.56, 0.45], name: "La salle d'analyse", label: "Qui t'envoie, à qui tu envoies" },
+    analyse: { img: "analyse.webp", focus: [0.52, 0.46], name: "La salle d'analyse", label: "Qui t'envoie, à qui tu envoies" },
     overview: { img: "siege.webp", focus: [0.47, 0.52], name: "Le Siège", label: "Ton bureau" }
   };
   const px = (x, y, w, h) => `left:${x}px;top:${y}px` + (w ? `;width:${w}px` : "") + (h ? `;height:${h}px` : "");
@@ -1297,7 +1381,7 @@ const office = (() => {
   }
   function fireworks(n = 3) {
     const cols = ["#ffffff", "#ffe3e8", "#e86a80", "#ffffff", "#f3a5b3"];
-    for (let k = 0; k < n; k++) setTimeout(() => { if (cur !== "place") return;
+    for (let k = 0; k < n; k++) setTimeout(() => { if (cur !== "place") return; sfx.play("boom");
       const x = 250 + rnd() * 1170, y = 70 + rnd() * 170, c = [cols[Math.floor(rnd() * cols.length)]];
       for (let i = 0; i < 110; i++) { const a = rnd() * Math.PI * 2, v = 120 + rnd() * 230;
         parts.push({ kind: "spark", x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: 1.3 + rnd() * .7, c: c[0] }); }
@@ -1402,6 +1486,7 @@ const office = (() => {
     closePanels(); closeVaultCard(); hostHide(); $("reopen").classList.add("hidden");
     try {
       if (introOn) skipIntro();
+      sfx.play("whoosh");
       const pin = cur === "place" && PINS[name];
       if (pin) await tween({ fx: pin[0] / W, fy: (pin[1] + 120) / H, z: 2.1 }, 1000);
       else await tween({ z: cam.z * 1.18 }, 450);
@@ -1418,9 +1503,19 @@ const office = (() => {
     return enter(name);
   }
   async function enter(name) {
-    if (name === "place") { if (lastPaint) hostShow(isNarrow() ? "Touche un bâtiment pour entrer. Glisse l'écran pour voir les autres." : "Touche un bâtiment pour entrer. Ton solde total est en bas.", "left", isNarrow() ? 5000 : 9000); return; }
+    if (name === "place") { const h = new Date().getHours(), hi = h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir";
+      if (lastPaint) hostShow(isNarrow() ? `${hi} ! Touche un bâtiment pour entrer. Glisse l'écran pour voir les autres.` : `${hi} ! Touche un bâtiment pour entrer, ou regarde ta semaine en bref.`, "left", isNarrow() ? 5000 : 9000); return; }
     if (name === "ops") { openPanel("ops"); if (!isNarrow()) speak([1338, 300], `Voici tes opérations : ${lastPaint ? lastPaint[1].length : 0} au total. Touche une ligne pour lire le SMS.`); return; }
-    if (name === "analyse") { openPanel("analyse"); if (!isNarrow()) speak([400, 330], lastPaint ? `Sur la période : +${fcfa(Math.round(lastPaint[2].sums.in))} entrés, −${fcfa(Math.round(lastPaint[2].sums.out))} sortis.` : "Voici l'analyse."); return; }
+    if (name === "analyse") {
+      $("reopen").classList.remove("hidden");
+      const s = lastPaint && lastPaint[2];
+      if (portrait()) { lastInput = performance.now() + 8000; tween({ fx: .2 }, 1300); }
+      speak([400, 330], s ? `Regarde l'écran : +${fcfa(Math.round(s.sums.in))} entrés et −${fcfa(Math.round(s.sums.out))} sortis sur ${PERIOD_SHORT[state.period]}.` : "Regarde l'écran.", 4800);
+      setTimeout(() => { if (cur !== "analyse" || panelOpen || busy) return;
+        if (portrait()) { lastInput = performance.now() + 6000; tween({ fx: .86 }, 1600); }
+        speak([1470, 300], "Touche l'écran ou « Afficher le détail » pour tout voir, jour par jour.", 5200); }, 5000);
+      return;
+    }
     if (name === "overview") { speak([866, 345], "Bienvenue au Siège. À gauche ton solde, à droite ta dernière opération. Touche un écran."); return; }
     if (name === "coffre") return openVault();
   }
@@ -1429,8 +1524,8 @@ const office = (() => {
     busy = true;
     try {
       const el = SC.coffre.el;
-      await wait(250); el.querySelector(".wheel").classList.add("spin"); await wait(1450);
-      el.classList.add("opened"); opened = true; tween({ z: 1.07, fy: .55 }, 1600);
+      await wait(250); el.querySelector(".wheel").classList.add("spin"); sfx.play("wheel"); await wait(1450);
+      el.classList.add("opened"); opened = true; sfx.play("open"); setTimeout(() => sfx.play("bills"), 250); tween({ z: 1.07, fy: .55 }, 1600);
       burst(870, 600, 70, "bill", { v: 640, spread: 2.2, w: 180, life: 2.6 });
       await wait(900);
     } finally { busy = false; }
@@ -1441,7 +1536,7 @@ const office = (() => {
     if (cur !== "coffre" || !opened) { visit("coffre").then(() => setTimeout(() => openSmall(i), 400)); return; }
     const w = wallets[i]; if (!w) return;
     if (!unlocked) { askCode().then(ok => { if (ok) openSmall(i); }); return; }
-    revealWallet(w.key); paintCasiers();
+    revealWallet(w.key); paintCasiers(); sfx.play("coin"); sfx.play("bills");
     const [x, y] = CASIERS[i] || [960, 400]; burst(x, y, 26, "bill", { v: 420, spread: 2.6, w: 30, life: 2.2 });
     const li = document.querySelector(`.wallets li[data-i="${i}"]`); if (li) { li.classList.remove("flash"); void li.offsetWidth; li.classList.add("flash"); }
   }
@@ -1479,7 +1574,7 @@ const office = (() => {
     $("tv").innerHTML = last ? `<small>Dernière opération</small><b class="${last.category === "ENTREE" ? "gold" : ""}">${sign(last)}${fcfa(last.amount)}</b><span>${esc(nm(last.counterparty_name) || last.provider || "")}</span><em>N° ${String(list.length).padStart(4, "0")}</em>` : `<small>Agence</small><b>Bienvenue</b>`;
     const days = s.days || [], mx = Math.max(1, ...days.map(d => Math.max(d.in, d.out)));
     const bars = days.map((d, i) => { const x = i * (700 / Math.max(1, days.length)), w = 700 / Math.max(1, days.length) * .6;
-      return `<rect x="${x}" y="${100 - d.in / mx * 96}" width="${w}" height="${d.in / mx * 96}" rx="3" fill="#ffffff"/><rect x="${x}" y="104" width="${w}" height="${d.out / mx * 70}" rx="3" fill="#f1a7b5"/>`; }).join("");
+      return `<rect x="${x}" y="${100 - d.in / mx * 96}" width="${w}" height="${d.in / mx * 96}" rx="3" fill="#8e2436"/><rect x="${x}" y="104" width="${w}" height="${d.out / mx * 70}" rx="3" fill="#c46476"/>`; }).join("");
     $("bigscreen").innerHTML = `<small>Analyse · ${PERIOD_SHORT[state.period]}</small><div class="nums"><b class="gold">+${fcfa(Math.round(s.sums.in))}</b><b>−${fcfa(Math.round(s.sums.out))}</b></div>
       <svg viewBox="0 0 700 176" preserveAspectRatio="none">${bars}</svg><span>${(s.people || []).slice(0, 3).map(p => esc(nm(p.name) || nb(p.number))).join(" · ") || "Personne d'identifié pour l'instant"}</span>`;
     $("mon1").innerHTML = `<small>Solde total</small><b>${ws.length ? sb(Math.round(total)) : "—"}</b>`;
@@ -1500,7 +1595,7 @@ const office = (() => {
   }
   function skipIntro() { if (!introOn) return; if (tw) { cam = { ...tw.to }; const r = tw.res; tw = null; r(); } $("cityTitle").classList.remove("on"); endIntro(); }
   $("skipIntro").addEventListener("click", skipIntro);
-  document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => visit(b.dataset.go)));
+  document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => { sfx.play("tap"); visit(b.dataset.go); }));
 
   // ---- boucle
   let lastT = 0, first = true;
@@ -1530,6 +1625,7 @@ const office = (() => {
   }
   function point(ms) { const p = SC.place.el.querySelector('[data-visit="coffre"]'); p.classList.add("call"); setTimeout(() => p.classList.remove("call"), ms); }
   function celebrate() {
+    sfx.play("chime");
     if (cur === "place") fireworks(2);
     else burst(W / 2, -40, 34, "bill", { down: true, v: 160, w: W * .8, life: 3 });
   }
@@ -1578,6 +1674,76 @@ const guide = (() => {
   addEventListener("pointerdown", (e) => { if (!e.target.closest("#guideBtn")) hide(); }, true);
   return { tour, hide, show };
 })();
+// ---------------------------------------------------------------------
+// Menu
+// ---------------------------------------------------------------------
+function menuOpen(v) { $("menu").classList.toggle("hidden", !v); $("menuBtn").setAttribute("aria-expanded", v); if (v) sfx.play("tap"); }
+$("menuBtn").addEventListener("click", (e) => { e.stopPropagation(); menuOpen($("menu").classList.contains("hidden")); });
+addEventListener("pointerdown", (e) => { if (!e.target.closest(".menuwrap")) menuOpen(false); });
+$("menu").addEventListener("click", () => setTimeout(() => menuOpen(false), 120));
+function soundLabel() { $("mSound").setAttribute("aria-checked", sfx.on); $("mSoundTxt").textContent = sfx.on ? "Sons : activés" : "Sons : coupés"; }
+$("mSound").addEventListener("click", () => { sfx.set(!sfx.on); soundLabel(); });
+soundLabel();
+
+// ---------------------------------------------------------------------
+// « Ta semaine en bref » : un récit en diapositives
+// ---------------------------------------------------------------------
+const recap = (() => {
+  const box = $("recap"), slidesEl = $("rSlides"), bars = $("rBars");
+  let slides = [], idx = 0, timer = null, t0 = 0, paused = false, raf = 0;
+  const DUR = 5200;
+  function build() {
+    const since = new Date(Date.now() - 6 * 864e5); since.setHours(0, 0, 0, 0); const from = iso(since);
+    const wk = all.filter(x => isMoney(x) && sortDate(x) && sortDate(x).slice(0, 10) >= from);
+    const ins = wk.filter(x => x.category === "ENTREE"), outs = wk.filter(x => x.category === "DEPENSE");
+    const sIn = ins.reduce((s, x) => s + (x.amount || 0), 0), sOut = outs.reduce((s, x) => s + (x.amount || 0), 0);
+    const fees = wk.reduce((s, x) => s + (x.fees || 0) + (x.tax || 0), 0);
+    const days = [...Array(7)].map((_, i) => { const d = new Date(since); d.setDate(d.getDate() + i); const k = iso(d);
+      return { k, in: ins.filter(x => sortDate(x).slice(0, 10) === k).reduce((s, x) => s + x.amount, 0), out: outs.filter(x => sortDate(x).slice(0, 10) === k).reduce((s, x) => s + x.amount, 0) }; });
+    const mx = Math.max(1, ...days.map(d => Math.max(d.in, d.out)));
+    const mini = (key) => `<div class="rmini">${days.map(d => `<span><i style="height:${Math.max(4, d[key] / mx * 100)}%"></i><em>${["D", "L", "M", "M", "J", "V", "S"][new Date(d.k).getDay()]}</em></span>`).join("")}</div>`;
+    const big = [...ins].sort((a, b) => b.amount - a.amount)[0];
+    const cp = new Map(); wk.forEach(x => { const k = x.counterparty_number || x.counterparty_name; if (k) cp.set(k, { n: (cp.get(k)?.n || 0) + 1, name: x.counterparty_name, number: x.counterparty_number }); });
+    const top = [...cp.values()].sort((a, b) => b.n - a.n)[0];
+    const net = sIn - sOut;
+    const S = [];
+    S.push(`<small>Ta semaine en bref</small><b class="title">${prettyDay(from)} → aujourd'hui</b><p>${wk.length ? `${wk.length} opération${wk.length > 1 ? "s" : ""} lues dans tes SMS.` : "Aucune opération lue cette semaine."}</p><div class="rhint">Touche à droite pour avancer</div>`);
+    if (wk.length) {
+      S.push(`<small>Il est entré</small><b class="big" data-n="${sIn}" data-s="+">0 F</b><p>${ins.length} entrée${ins.length > 1 ? "s" : ""}</p>${mini("in")}`);
+      S.push(`<small>Il est sorti</small><b class="big" data-n="${sOut}" data-s="−">0 F</b><p>${outs.length} sortie${outs.length > 1 ? "s" : ""}</p>${mini("out")}`);
+      if (big) S.push(`<small>Ta plus grosse entrée</small><b class="big" data-n="${big.amount}" data-s="+">0 F</b><p>${esc(nm(big.counterparty_name) || big.provider || "")}<br><span>${esc(prettyDate(big))}</span></p>`);
+      S.push(`<small>Frais et taxes payés</small><b class="big" data-n="${fees}" data-s="">0 F</b><p>${sOut ? `soit ${(fees / sOut * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} % de tes sorties` : "Aucune sortie cette semaine."}</p>`);
+      if (top) S.push(`<small>Ton contact de la semaine</small><b class="title">${esc(nm(top.name) || nb(top.number))}</b><p>${top.n} opération${top.n > 1 ? "s" : ""} ensemble</p>`);
+      S.push(`<small>Bilan de la semaine</small><b class="big" data-n="${Math.abs(net)}" data-s="${net >= 0 ? "+" : "−"}">0 F</b><p>${net >= 0 ? "Tu as plus reçu que dépensé. Bravo !" : "Tu as plus dépensé que reçu. La semaine prochaine sera la bonne."}</p>${net >= 0 ? '<div class="confetti" aria-hidden="true"></div>' : ""}`);
+    }
+    return S;
+  }
+  function animateNum(el) {
+    const n = +el.dataset.n, s = el.dataset.s, a = performance.now();
+    const step = (t) => { const k = Math.min(1, (t - a) / 1100), v = n * (1 - Math.pow(1 - k, 3)); el.textContent = s + fcfa(Math.round(v)); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  function confetti(el) { el.innerHTML = [...Array(40)].map((_, i) => `<i style="left:${Math.random() * 100}%;animation-delay:${Math.random() * .8}s;animation-duration:${2 + Math.random() * 1.5}s;transform:rotate(${Math.random() * 360}deg)"></i>`).join(""); }
+  function show(i) {
+    idx = i; slidesEl.innerHTML = `<section class="rslide">${slides[i]}</section>`;
+    slidesEl.querySelectorAll("[data-n]").forEach(animateNum); const c = slidesEl.querySelector(".confetti"); if (c) { confetti(c); sfx.play("boom"); }
+    [...bars.children].forEach((b, k) => b.firstChild.style.width = k < i ? "100%" : "0%");
+    t0 = performance.now(); sfx.play(i ? "tap" : "chime");
+  }
+  function tick(t) { if (!box.classList.contains("on")) return; if (!paused) { const k = (t - t0) / DUR; bars.children[idx].firstChild.style.width = Math.min(100, k * 100) + "%"; if (k >= 1) next(); } else t0 += 16; raf = requestAnimationFrame(tick); }
+  function next() { if (idx < slides.length - 1) show(idx + 1); else close(); }
+  function prev() { show(Math.max(0, idx - 1)); }
+  function open() { slides = build(); bars.innerHTML = slides.map(() => "<span><i></i></span>").join(""); box.classList.add("on"); box.setAttribute("aria-hidden", "false"); show(0); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); }
+  function close() { box.classList.remove("on"); box.setAttribute("aria-hidden", "true"); cancelAnimationFrame(raf); }
+  $("rClose").addEventListener("click", (e) => { e.stopPropagation(); close(); });
+  slidesEl.addEventListener("pointerdown", () => { paused = true; });
+  slidesEl.addEventListener("pointerup", (e) => { paused = false; const r = slidesEl.getBoundingClientRect(); (e.clientX - r.left < r.width / 3) ? prev() : next(); });
+  addEventListener("keydown", (e) => { if (!box.classList.contains("on")) return; if (e.key === "Escape") close(); if (e.key === "ArrowRight") next(); if (e.key === "ArrowLeft") prev(); });
+  return { open };
+})();
+$("mRecap").addEventListener("click", () => recap.open());
+$("homeRecap").addEventListener("click", () => recap.open());
+
 $("guideBtn").addEventListener("click", () => { office.visit("ville"); setTimeout(guide.tour, 2600); });
 $("openAll").addEventListener("click", () => office.openAll());
 
@@ -1593,10 +1759,10 @@ $("logoutBtn").addEventListener("click", () => signOut(auth));
 
 onAuthStateChanged(auth, (user) => {
   if (unsubscribe) { unsubscribe(); unsubscribe = null; }
-  ["loginView", "deniedView", "dock", "periodPill", "logoutBtn", "live", "guideBtn", "avatar", "lockBtn"].forEach(id => $(id).classList.add("hidden")); window.__ready = false; setUnlocked(false); document.body.classList.remove("ready");
+  ["loginView", "deniedView", "dock", "periodPill", "logoutBtn", "live", "guideBtn", "avatar", "lockBtn", "menuBtn"].forEach(id => $(id).classList.add("hidden")); window.__ready = false; setUnlocked(false); document.body.classList.remove("ready");
   knownIds = null;
   if (!user) { office.go("overview"); $("loginView").classList.remove("hidden"); return; }
-  $("logoutBtn").classList.remove("hidden");
+  $("logoutBtn").classList.remove("hidden"); $("menuBtn").classList.remove("hidden");
   unsubscribe = onValue(ref(db, "sms_inbox"), (snap) => {
     const val = snap.val() || {};
     const parsed = Object.entries(val).map(([id, e]) => ({ id, ...parseSms(e.raw_message, e.received_at) }));
@@ -1605,7 +1771,7 @@ onAuthStateChanged(auth, (user) => {
     freshIds = new Set(); if (knownIds) for (const tx of all) if (!knownIds.has(tx.id)) freshIds.add(tx.id);
     knownIds = new Set(all.map(t => t.id));
     const firstLoad = $("dock").classList.contains("hidden");
-    ["dock", "periodPill", "live", "guideBtn", "avatar", "lockBtn"].forEach(id => $(id).classList.remove("hidden")); window.__ready = true; document.body.classList.add("ready");
+    ["dock", "periodPill", "live", "guideBtn", "avatar", "lockBtn", "menuBtn"].forEach(id => $(id).classList.remove("hidden")); window.__ready = true; document.body.classList.add("ready");
     render();
     if (firstLoad) { let seen = false; try { seen = localStorage.getItem("flux_guide_vu") === "1"; } catch (e) {} if (!seen) setTimeout(guide.tour, 1800); }
     const fresh = all.filter(t => freshIds.has(t.id));
