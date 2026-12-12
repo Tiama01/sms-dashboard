@@ -332,6 +332,153 @@
   .nogl { position: fixed; inset: 0; display: grid; place-items: center; padding: 30px; text-align: center; color: var(--muted); }
   @media (max-width: 520px) { .dock button { padding: 9px 8px; font-size: 12.5px; } .live { font-size: 0; } .live::before { margin: 0; } .pill .chip { padding: 6px 8px; } .top { padding-left: 12px; padding-right: 12px; } }
   @media (prefers-reduced-motion: reduce) { .wheel.spin { animation-duration: .6s; } }
+
+  /* ===== Thème : rouge bordeaux et blanc ===== */
+  :root { --bord: #7a1f2e; --bord-d: #4f111b; --bord-c: #8e2436; --rose: #c46476; --tint: #f8eef0; --tint2: #f1dfe2;
+          --panel: #ffffff; --text: #2a1116; --muted: #8a7075; --line: rgba(122,31,46,.13); --gold: #8e2436; --silver: #c46476; --bg: #14070a; }
+  .gold { color: var(--bord-c); }
+  :focus-visible { outline: 2px solid var(--bord-c); }
+  .brand, .live { color: #fff; } .live { color: rgba(255,255,255,.8); }
+  .brand i, .live::before { background: #fff; box-shadow: 0 0 0 3px rgba(142,36,54,.85); }
+  .pill, .btn, .dock { background: rgba(255,255,255,.96); border: 1px solid rgba(255,255,255,.7); box-shadow: 0 8px 28px rgba(40,6,12,.35); color: var(--bord); }
+  .chip { color: var(--muted); transition: background .25s, color .25s, transform .15s; }
+  .chip[aria-pressed="true"] { background: var(--bord); color: #fff; }
+  .seg .chip { border: 1px solid var(--line); background: #fff; }
+  .btn { font-weight: 700; transition: transform .15s, background .2s; }
+  .btn.main, .reopen { background: var(--bord); border-color: var(--bord); color: #fff; }
+  .btn:active, .chip:active, .dock button:active, .pin:active .card, .casier:active { transform: scale(.95); }
+  .avatar { border-color: #fff; box-shadow: 0 0 0 2px var(--bord); }
+  /* menu du bas : une pastille bordeaux qui glisse */
+  .dock { position: fixed; padding: 5px; }
+  .dock button { position: relative; z-index: 1; color: var(--muted); transition: color .3s; }
+  .dock button[aria-current="true"] { background: transparent; color: #fff; }
+  .dock .ind { position: absolute; z-index: 0; top: 5px; bottom: 5px; left: 0; width: 0; border-radius: 999px; background: var(--bord);
+               box-shadow: 0 6px 16px rgba(122,31,46,.45); transition: transform .45s cubic-bezier(.3,1.4,.5,1), width .45s cubic-bezier(.3,1.4,.5,1); }
+  /* panneaux blancs */
+  .screen, .vaultcard { background: rgba(255,255,255,.97); color: var(--text); border: 0; box-shadow: 0 30px 80px rgba(30,4,10,.5); }
+  .screen header, .vaultcard header { border-bottom: 3px solid var(--bord); margin-bottom: 12px; padding-bottom: 10px; }
+  .screen h2, .vaultcard h2 { color: var(--bord); }
+  .screen .x, .vaultcard .x { background: var(--tint); color: var(--bord); transition: transform .3s; }
+  .screen .x:hover, .vaultcard .x:hover { transform: rotate(90deg); }
+  .block h3, .analyse h3 { color: var(--bord); text-transform: none; }
+  .hero .total, .total { color: var(--bord); }
+  .total small { color: var(--rose); }
+  .delta b.up { color: var(--bord-c); } .delta b.down { color: var(--muted); }
+  .kpis > div, .wallets li, .accounts li, .people li, .empty-chart { background: var(--tint); border: 1px solid transparent; }
+  .kpis b { color: var(--text); }
+  .kpis i { background: var(--bord-c) !important; } .kpis > div:nth-child(2) i { background: var(--rose) !important; }
+  .wallets li { border-left: 4px solid var(--pc, var(--bord)); }
+  .wallets li.flash { animation: flashB 2.2s ease-out; }
+  @keyframes flashB { from { background: var(--tint2); box-shadow: 0 0 0 3px var(--rose); } to { background: var(--tint); box-shadow: none; } }
+  .tx .row { border-top-color: var(--line); transition: background .2s; } .tx .row:hover { background: var(--tint); }
+  .tx .raw { background: var(--tint); color: var(--muted); } .tx .raw dl { color: var(--text); }
+  .tx .check, .tx .check.cr { color: var(--bord); border-color: var(--rose); }
+  .tx li.fresh .row { animation: flashB 2.2s ease-out; }
+  .search { background: var(--tint); border-color: transparent; }
+  .dayfilter { border-color: var(--bord); color: var(--bord); }
+  .prov { color: #fff; }
+  .legend { color: var(--muted); } .legend b { color: var(--text); }
+  .linechart .grid, .colchart .grid { stroke: rgba(122,31,46,.12); } .linechart .xh { stroke: rgba(122,31,46,.35); }
+  .tip { background: var(--bord-d); color: #fff; } .tip span { color: #f1c9d0; }
+  .tip i { outline: 1px solid rgba(255,255,255,.7); }
+  .hint { color: var(--muted); }
+  .people .track { background: var(--tint2); }
+  .people .track span:first-child { background: var(--bord-c); } .people .track span:last-child { background: var(--rose); }
+  /* textes sur les photos */
+  .home { background: rgba(255,255,255,.96); border: 0; box-shadow: 0 16px 50px rgba(30,4,10,.5); }
+  .home .homeTotal { color: var(--bord); text-shadow: none; } .home .homeTotal small { color: var(--rose); }
+  .home > small, .home p { color: var(--muted); } .home p b { color: var(--text); }
+  .home .hint { color: var(--bord); }
+  .spark { color: var(--muted); }
+  .speech, .host .say { background: #fff; color: var(--text); border-left: 4px solid var(--bord); }
+  .citytitle { color: #fff; text-shadow: 0 4px 30px rgba(60,8,18,.9); } .citytitle span { color: #fff; opacity: .85; }
+  .toast { background: var(--bord); color: #fff; border: 0; box-shadow: 0 14px 40px rgba(30,4,10,.5); transform: translateY(-40px) scale(.96); transition: transform .5s cubic-bezier(.3,1.5,.5,1), opacity .3s; }
+  .toast .gold, .toast b { color: #fff; }
+  .toast.show { transform: none; }
+  .guide .bubble { background: var(--bord); color: #fff; }
+  .gate { background: rgba(40,6,12,.45); } .gate .card { background: #fff; color: var(--text); } .gate h1 { color: var(--bord); }
+  .gate .portrait { box-shadow: 0 0 0 4px var(--tint2); border-color: transparent; }
+  .gate code { background: var(--tint); }
+  .loading { background: var(--bord-d); color: #fff; }
+  .fade { background: var(--bord-d); }
+  .scene::after { background: radial-gradient(ellipse at 50% 45%, transparent 50%, rgba(50,6,14,.6)); }
+  /* étiquettes des bâtiments */
+  .pin .card { background: #fff; color: var(--bord); border: 0; border-bottom: 4px solid var(--bord); box-shadow: 0 14px 40px rgba(30,4,10,.55); animation: bob 3.6s ease-in-out infinite; }
+  .pin:nth-child(2) .card { animation-delay: -.9s; } .pin:nth-child(3) .card { animation-delay: -1.8s; } .pin:nth-child(4) .card { animation-delay: -2.7s; }
+  .pin .card em { color: var(--text); }
+  .pin .stem { background: linear-gradient(#fff, rgba(255,255,255,.1)); }
+  .pin .dot { background: var(--bord); border: 4px solid #fff; animation: pingB 2s infinite; }
+  @keyframes pingB { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.9); } 100% { box-shadow: 0 0 0 46px rgba(255,255,255,0); } }
+  @keyframes bob { 50% { transform: translateY(-10px); } }
+  .pin:hover .card { animation-play-state: paused; }
+  .pin.call .card { animation: callme .5s ease-in-out infinite alternate; }
+  /* écrans dans les photos */
+  .tv, .bigscreen, .mon { background: var(--bord-d); box-shadow: inset 0 0 60px rgba(0,0,0,.35); }
+  .tv small, .bigscreen small, .mon small { color: #f1c9d0; } .tv em { color: #fff; }
+  .tv .gold, .bigscreen .gold, .mon .gold { color: #fff; }
+  .vtotal { color: #fff; text-shadow: 0 0 30px rgba(255,255,255,.6), 0 4px 18px rgba(60,8,18,.9); } .vtotal small { color: #fff; }
+  .casier { background: #fff; color: var(--bord); border: 0; border-bottom: 4px solid var(--pc); box-shadow: 0 10px 30px rgba(30,4,10,.5); }
+  .casier b { color: var(--bord); }
+  /* ===== Animations ===== */
+  .screen.open .body > *, .vaultcard.open .body > * { animation: rise .55s cubic-bezier(.2,.9,.3,1) both; }
+  .screen.open .body > :nth-child(2), .vaultcard.open .body > :nth-child(2) { animation-delay: .06s; }
+  .screen.open .body > :nth-child(3), .vaultcard.open .body > :nth-child(3) { animation-delay: .12s; }
+  .screen.open .body > :nth-child(4), .vaultcard.open .body > :nth-child(4) { animation-delay: .18s; }
+  .screen.open .body > :nth-child(n+5), .vaultcard.open .body > :nth-child(n+5) { animation-delay: .24s; }
+  .screen.open .kpis > div, .vaultcard.open .kpis > div { animation: pop .5s cubic-bezier(.3,1.5,.5,1) both; }
+  .kpis > div:nth-child(2) { animation-delay: .08s !important; } .kpis > div:nth-child(3) { animation-delay: .16s !important; } .kpis > div:nth-child(4) { animation-delay: .24s !important; }
+  .screen.open .tx li { animation: rise .45s ease-out both; }
+  .screen.open .tx li:nth-child(1) { animation-delay: .15s; } .screen.open .tx li:nth-child(2) { animation-delay: .2s; } .screen.open .tx li:nth-child(3) { animation-delay: .25s; }
+  .screen.open .tx li:nth-child(4) { animation-delay: .3s; } .screen.open .tx li:nth-child(5) { animation-delay: .35s; } .screen.open .tx li:nth-child(n+6) { animation-delay: .4s; }
+  .screen { transform: translateY(24px); transition: opacity .35s, transform .5s cubic-bezier(.2,.9,.3,1); }
+  .screen.open { transform: none; }
+  .vaultcard { transform: translateY(24px) scale(.98); transition: opacity .35s, transform .5s cubic-bezier(.2,.9,.3,1); }
+  .screen header::before, .vaultcard header::before { background: var(--tint2) !important; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes pop { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+  .draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.2s cubic-bezier(.4,0,.2,1) .2s forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .washin { opacity: 0; animation: wash .8s ease-out .9s forwards; } @keyframes wash { to { opacity: .14; } }
+  .colchart .up, .colchart .dn { transform-box: fill-box; animation: grow .6s cubic-bezier(.2,.9,.3,1.2) both; }
+  .colchart .up { transform-origin: 50% 100%; } .colchart .dn { transform-origin: 50% 0; }
+  @keyframes grow { from { transform: scaleY(0); } }
+  .split { animation: growX .9s cubic-bezier(.2,.9,.3,1) both; transform-origin: left; }
+  .accounts .bars span, .people .track { animation: growX .8s cubic-bezier(.2,.9,.3,1) .2s both; transform-origin: left; }
+  @keyframes growX { from { transform: scaleX(0); } }
+  .enddot { animation: pop .4s 1.3s both; transform-box: fill-box; transform-origin: center; }
+
+  /* sélection visible et cartes bien arrondies */
+  .seg .chip[aria-pressed="true"], .pill .chip[aria-pressed="true"] { background: var(--bord); color: #fff; border-color: var(--bord); }
+  .seg .chip[aria-pressed="true"] .dot { box-shadow: 0 0 0 2px #fff; }
+  .screen, .vaultcard { border-radius: 28px; }
+  .kpis > div { border-radius: 20px; }
+  .kpis i { left: 16px; right: 16px; }
+  .wallets li, .accounts li, .people li, .empty-chart, .tx .raw { border-radius: 20px; }
+  .wallets li { border-left: 0; box-shadow: inset 5px 0 0 var(--pc, var(--bord)); padding-left: 16px; }
+  .tx li .row { border-radius: 16px; border-top: 0; margin-top: 4px; }
+  .tx li + li .row { box-shadow: 0 -1px 0 var(--line); }
+  .tx li .row:hover { box-shadow: none; }
+  .prov { border-radius: 10px; }
+  .search { border-radius: 999px; }
+  .home { border-radius: 26px; }
+  .pin .card { border-radius: 22px; }
+  .casier { border-radius: 18px; }
+  .toast { border-radius: 22px; }
+  .tip { border-radius: 14px; }
+  .speech { border-radius: 20px 20px 20px 6px; } .host .say { border-radius: 20px 20px 20px 6px; } .host.right .say { border-radius: 20px 20px 6px 20px; }
+  .gate .card { border-radius: 30px; }
+  .split { height: 16px; border-radius: 999px; }
+  .split span:first-child { border-radius: 999px 0 0 999px; } .split span:last-child { border-radius: 0 999px 999px 0; }
+  .split span:only-child { border-radius: 999px; }
+  @media (max-width: 899px) {
+    .screen, .vaultcard { border-radius: 30px 30px 0 0; }
+    .screen header, .vaultcard header { padding-left: 20px; padding-right: 16px; }
+    .screen .body, .vaultcard .body { padding-left: 16px; padding-right: 16px; }
+    .kpis { gap: 8px; } .kpis > div { border-radius: 18px; }
+    .home { border-radius: 24px; }
+    .pill .chip { padding: 6px 9px; }
+  }
+  .plate .tv, .plate .bigscreen, .plate .mon { color: #fff; }
 </style>
 </head>
 <body>
@@ -384,8 +531,8 @@
     <section class="block"><h3>Tes comptes <span class="hint-inline">touche un compte pour l'ouvrir</span></h3><ul class="wallets" id="wallets"></ul>
       <button class="btn ghost" id="openAll">Tout ouvrir</button></section>
     <div class="kpis three">
-      <div><span id="periodName">Entrées, 30 j</span><b id="sumIn">0 F</b><i style="background:#c4923a"></i></div>
-      <div><span>Sorties</span><b id="sumOut">0 F</b><i style="background:#7b93d8"></i></div>
+      <div><span id="periodName">Entrées, 30 j</span><b id="sumIn">0 F</b><i style="background:#8e2436"></i></div>
+      <div><span>Sorties</span><b id="sumOut">0 F</b><i style="background:#c46476"></i></div>
       <div><span>Frais et taxes</span><b id="sumFees">0 F</b></div>
     </div>
     <p class="hint" id="commInfo"></p>
@@ -422,7 +569,7 @@
   <div class="body analyse">
     <div class="kpis four" id="kpis"></div>
     <section class="block"><h3>Jour par jour</h3>
-      <ul class="legend"><li><i style="background:#c4923a"></i>Entrées</li><li><i style="background:#7b93d8"></i>Sorties et frais</li></ul>
+      <ul class="legend"><li><i style="background:#8e2436"></i>Entrées</li><li><i style="background:#c46476"></i>Sorties et frais</li></ul>
       <div class="colchart" id="chart"></div><p class="hint" id="chartTip">Touche une colonne : la liste des opérations se filtre sur ce jour.</p></section>
     <section class="block"><h3>Par compte</h3><ul class="accounts" id="accounts"></ul></section>
     <section class="block"><h3>Avec qui</h3><ul class="people" id="people"></ul></section>
@@ -689,10 +836,10 @@ $("moreBtn").addEventListener("click", () => { state.limit += PAGE; render(); })
 
 // chaque compte a sa couleur et ses initiales
 const PROV = {
-  "Orange Money": { c: "#dc7f36", s: "OM" },
-  "Coris Money": { c: "#8e7ef4", s: "CM" },
-  "Ecobank": { c: "#36a393", s: "EB" },
-  "Crédit d'appel": { c: "#6f7890", s: "CR" }
+  "Orange Money": { c: "#7a1f2e", s: "OM" },
+  "Coris Money": { c: "#b5495c", s: "CM" },
+  "Ecobank": { c: "#d68b9a", s: "EB" },
+  "Crédit d'appel": { c: "#9c8a8d", s: "CR" }
 };
 const isMoney = (tx) => tx.category !== "CREDIT_COMM";
 const provOf = (name) => PROV[name] || { c: "#8e94a9", s: (name || "?").slice(0, 2).toUpperCase() };
@@ -731,7 +878,7 @@ setInterval(() => document.querySelectorAll(".wallets .w").forEach(el => el.text
 // ---------------------------------------------------------------------
 // Diagrammes (SVG, redessinés à la bonne largeur)
 // ---------------------------------------------------------------------
-const C_IN = "#c4923a", C_OUT = "#7b93d8", SURF = "#121728";
+const C_IN = "#8e2436", C_OUT = "#c46476", SURF = "#ffffff";
 const compact = (v) => Math.abs(v) >= 1e6 ? nf.format(+(v / 1e6).toFixed(1)) + " M" : Math.abs(v) >= 1e4 ? nf.format(Math.round(v / 1e3)) + " k" : nf.format(Math.round(v));
 const ro = new ResizeObserver(es => es.forEach(e => { const el = e.target; if (el._draw && el.clientWidth > 0 && el.clientWidth !== el._w) { el._w = el.clientWidth; el._draw(el.clientWidth); } }));
 function chart(el, draw) { el._draw = draw; el._w = el.clientWidth; ro.observe(el); if (el.clientWidth > 0) draw(el.clientWidth); }
@@ -756,9 +903,9 @@ function lineChart(el, pts, { h = 120, label = "" } = {}) {
     const ticks = [min, (min + max) / 2, max].map(v => `<line x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${padL - 6}" y="${y(v) + 3}" text-anchor="end">${compact(v)}</text>`).join("");
     const xl = [0, pts.length - 1].map(i => `<text x="${x(i)}" y="${h - 4}" text-anchor="${i ? "end" : "start"}">${prettyDay(pts[i].key)}</text>`).join("");
     const [lp, li] = idx[idx.length - 1];
-    el.innerHTML = `<svg width="${W}" height="${h}" role="img" aria-label="${esc(label)}">${ticks}${xl}<path d="${area}" fill="${C_IN}" opacity=".12"/><path d="${path}" fill="none" stroke="${C_IN}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    el.innerHTML = `<svg width="${W}" height="${h}" role="img" aria-label="${esc(label)}">${ticks}${xl}<path class="washin" d="${area}" fill="${C_IN}"/><path class="draw" pathLength="1" d="${path}" fill="none" stroke="${C_IN}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
       <line class="xh" y1="${padT}" y2="${padT + ih}" x1="-9" x2="-9"/><circle class="hdot" r="4" cx="-9" cy="-9" fill="${C_IN}" stroke="${SURF}" stroke-width="2"/>
-      <circle cx="${x(li)}" cy="${y(lp.v)}" r="4" fill="${C_IN}" stroke="${SURF}" stroke-width="2"/></svg>`;
+      <circle class="enddot" cx="${x(li)}" cy="${y(lp.v)}" r="4" fill="${C_IN}" stroke="${SURF}" stroke-width="2"/></svg>`;
     const svg = el.firstChild, xh = svg.querySelector(".xh"), hd = svg.querySelector(".hdot");
     const move = (e) => { const r = svg.getBoundingClientRect(), mx = e.clientX - r.left; let best = idx[0];
       for (const it of idx) if (Math.abs(x(it[1]) - mx) < Math.abs(x(best[1]) - mx)) best = it;
@@ -780,7 +927,7 @@ function dayColumns(el, days, onPick) {
                     : `M${x},${y0}V${y0 + hh - r}Q${x},${y0 + hh} ${x + r},${y0 + hh}H${x + w - r}Q${x + w},${y0 + hh} ${x + w},${y0 + hh - r}V${y0}Z`; };
     const bars = days.map((d, i) => { const x = padL + i * band + (band - bw) / 2, dim = state.day && state.day !== d.key ? ' opacity=".35"' : "";
       return `<g data-i="${i}"${dim}><rect x="${padL + i * band}" y="${padT}" width="${band}" height="${h - padT - padB}" fill="transparent"/>
-        <path d="${R(x, mid - 1, d.in / mx * up, bw, true)}" fill="${C_IN}"/><path d="${R(x, mid + 1, d.out / mx * dn, bw, false)}" fill="${C_OUT}"/></g>`; }).join("");
+        <path class="up" style="animation-delay:${i * 18}ms" d="${R(x, mid - 1, d.in / mx * up, bw, true)}" fill="${C_IN}"/><path class="dn" style="animation-delay:${i * 18 + 60}ms" d="${R(x, mid + 1, d.out / mx * dn, bw, false)}" fill="${C_OUT}"/></g>`; }).join("");
     const lab = [0, Math.floor(days.length / 2), days.length - 1].filter((v, i, a) => a.indexOf(v) === i && days[v])
       .map((i, k, a) => `<text x="${padL + i * band + band / 2}" y="${h - 4}" text-anchor="${k === 0 ? "start" : k === a.length - 1 ? "end" : "middle"}">${prettyDay(days[i].key)}</text>`).join("");
     el.innerHTML = `<svg width="${W}" height="${h}" role="img" aria-label="Entrées et sorties par jour">
@@ -1052,7 +1199,7 @@ const office = (() => {
     }
   }
   function fireworks(n = 3) {
-    const cols = ["#ffd98a", "#fff4d6", "#a9bdff", "#7fe0cf", "#ffb070"];
+    const cols = ["#ffffff", "#ffe3e8", "#e86a80", "#ffffff", "#f3a5b3"];
     for (let k = 0; k < n; k++) setTimeout(() => { if (cur !== "place") return;
       const x = 250 + rnd() * 1170, y = 70 + rnd() * 170, c = [cols[Math.floor(rnd() * cols.length)]];
       for (let i = 0; i < 110; i++) { const a = rnd() * Math.PI * 2, v = 120 + rnd() * 230;
@@ -1061,8 +1208,8 @@ const office = (() => {
   }
   function drawBill(g, p) {
     g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.scale(1, Math.max(.15, Math.abs(Math.cos(p.flip))));
-    g.fillStyle = "#d9e6c8"; g.fillRect(-34, -17, 68, 34); g.strokeStyle = "#5f7d4a"; g.lineWidth = 2.5; g.strokeRect(-30, -13, 60, 26);
-    g.fillStyle = "#5f7d4a"; g.beginPath(); g.arc(0, 0, 8, 0, 7); g.fill(); g.restore();
+    g.fillStyle = "#fbf5f6"; g.fillRect(-34, -17, 68, 34); g.strokeStyle = "#7a1f2e"; g.lineWidth = 2.5; g.strokeRect(-30, -13, 60, 26);
+    g.fillStyle = "#7a1f2e"; g.beginPath(); g.arc(0, 0, 8, 0, 7); g.fill(); g.restore();
   }
   let fountainAcc = 0, carAcc = 0;
   function draw(t, dt) {
@@ -1133,7 +1280,11 @@ const office = (() => {
   $("reopen").addEventListener("click", () => cur === "coffre" ? openVaultCard() : openPanel(cur));
 
   // ---- déplacements
-  function markDock(name) { document.querySelectorAll(".dock button").forEach(b => b.setAttribute("aria-current", (b.dataset.go === "ville" ? "place" : b.dataset.go) === name)); }
+  function moveInd() { const d = $("dock"), b = d.querySelector('[aria-current="true"]'); let ind = d.querySelector(".ind");
+    if (!ind) { ind = document.createElement("span"); ind.className = "ind"; ind.setAttribute("aria-hidden", "true"); d.prepend(ind); }
+    if (b) { ind.style.width = b.offsetWidth + "px"; ind.style.transform = `translateX(${b.offsetLeft}px)`; } }
+  function markDock(name) { document.querySelectorAll(".dock button").forEach(b => b.setAttribute("aria-current", (b.dataset.go === "ville" ? "place" : b.dataset.go) === name)); moveInd(); }
+  chart($("dock"), moveInd);
   function show(name) {
     for (const [k, sc] of Object.entries(SC)) sc.el.classList.toggle("on", k === name);
     cur = name; parts.length = 0; speakPt = null;
@@ -1230,7 +1381,7 @@ const office = (() => {
     $("tv").innerHTML = last ? `<small>Dernière opération</small><b class="${last.category === "ENTREE" ? "gold" : ""}">${sign(last)}${fcfa(last.amount)}</b><span>${esc(last.counterparty_name || last.provider || "")}</span><em>N° ${String(list.length).padStart(4, "0")}</em>` : `<small>Agence</small><b>Bienvenue</b>`;
     const days = s.days || [], mx = Math.max(1, ...days.map(d => Math.max(d.in, d.out)));
     const bars = days.map((d, i) => { const x = i * (700 / Math.max(1, days.length)), w = 700 / Math.max(1, days.length) * .6;
-      return `<rect x="${x}" y="${100 - d.in / mx * 96}" width="${w}" height="${d.in / mx * 96}" rx="3" fill="#d8b15e"/><rect x="${x}" y="104" width="${w}" height="${d.out / mx * 70}" rx="3" fill="#b3bac8"/>`; }).join("");
+      return `<rect x="${x}" y="${100 - d.in / mx * 96}" width="${w}" height="${d.in / mx * 96}" rx="3" fill="#ffffff"/><rect x="${x}" y="104" width="${w}" height="${d.out / mx * 70}" rx="3" fill="#f1a7b5"/>`; }).join("");
     $("bigscreen").innerHTML = `<small>Analyse · ${PERIOD_SHORT[state.period]}</small><div class="nums"><b class="gold">+${fcfa(Math.round(s.sums.in))}</b><b>−${fcfa(Math.round(s.sums.out))}</b></div>
       <svg viewBox="0 0 700 176" preserveAspectRatio="none">${bars}</svg><span>${(s.people || []).slice(0, 3).map(p => esc(p.name || p.number)).join(" · ") || "Personne d'identifié pour l'instant"}</span>`;
     $("mon1").innerHTML = `<small>Solde total</small><b>${ws.length ? fcfa(Math.round(total)) : "—"}</b>`;
