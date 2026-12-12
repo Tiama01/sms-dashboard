@@ -479,6 +479,26 @@
     .pill .chip { padding: 6px 9px; }
   }
   .plate .tv, .plate .bigscreen, .plate .mon { color: #fff; }
+
+  /* masquage et code */
+  .masked { cursor: pointer; letter-spacing: .08em; border-radius: 10px; padding: 0 .15em; background: linear-gradient(90deg, rgba(142,36,54,.08), rgba(142,36,54,.2), rgba(142,36,54,.08)); background-size: 200% 100%; animation: shimmer 2.4s linear infinite; }
+  .rawmask { display: block; padding: 6px 8px; letter-spacing: 0; color: var(--bord); font-weight: 700; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  .lockbtn { display: inline-flex; align-items: center; gap: 6px; }
+  .lockbtn .shackle { transition: transform .35s cubic-bezier(.3,1.5,.5,1); transform-origin: 16px 10px; }
+  .lockbtn[aria-pressed="true"] { background: var(--bord); color: #fff; border-color: var(--bord); }
+  .lockbtn[aria-pressed="true"] .shackle { transform: translateY(-2px) rotate(25deg); }
+  .gate.code { z-index: 30; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .gate.code .card { max-width: 360px; animation: pop .4s cubic-bezier(.3,1.5,.5,1); }
+  .gate.code .lockicon { width: 64px; height: 64px; margin: -4px auto 12px; display: grid; place-items: center; border-radius: 22px; background: var(--tint); color: var(--bord); }
+  .gate.code input { width: 100%; padding: 14px 18px; border-radius: 18px; border: 2px solid var(--line); background: var(--tint); font-size: 18px; text-align: center; letter-spacing: .2em; outline: none; color: var(--text); }
+  .gate.code input:focus { border-color: var(--bord); background: #fff; }
+  .gate.code .err { min-height: 20px; margin: 10px 0 6px; color: var(--bord); font-weight: 700; font-size: 14px; }
+  .gate.code .actions { display: flex; gap: 10px; justify-content: center; }
+  .gate.code .actions .btn { flex: 1; padding: 12px 16px; box-shadow: none; border: 1px solid var(--line); }
+  .shake { animation: shake .45s; }
+  @keyframes shake { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
+  @media (max-width: 520px) { .lockbtn span { display: none; } .lockbtn { padding: 8px 10px; } }
 </style>
 </head>
 <body>
@@ -495,6 +515,7 @@
       <button class="chip" data-period="all" aria-pressed="false">Tout</button>
     </div>
     <img id="avatar" class="avatar hidden" src="assets/avatar.jpg" alt="" width="36" height="36">
+    <button id="lockBtn" class="btn lockbtn hidden" aria-pressed="false" aria-label="Afficher les soldes et les noms"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path class="shackle" d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Afficher</span></button>
     <button id="guideBtn" class="btn hidden" title="Revoir la visite guidée" aria-label="Revoir la visite guidée">?</button>
     <button id="logoutBtn" class="btn hidden" title="Se déconnecter">Sortir</button>
   </div>
@@ -590,6 +611,16 @@
     <p>Ce compte n'est pas autorisé dans les règles Firebase. Ajoute cet identifiant à la règle de lecture, publie, puis recharge.</p>
     <code id="uidValue"></code>
   </div>
+</section>
+<section id="codeView" class="gate code hidden" role="dialog" aria-modal="true" aria-labelledby="codeTitle">
+  <form class="card" id="codeForm" autocomplete="off">
+    <div class="lockicon" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+    <h1 id="codeTitle">Code d'accès</h1>
+    <p>Entre ton code pour afficher les soldes et les noms.</p>
+    <input id="codeInput" type="password" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Code d'accès" placeholder="Ton code">
+    <p class="err" id="codeErr" role="alert"></p>
+    <div class="actions"><button type="button" class="btn" id="codeCancel">Annuler</button><button type="submit" class="btn main">Afficher</button></div>
+  </form>
 </section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="tip" id="tip" role="status"></div>
@@ -804,6 +835,72 @@ function countTo(el, to, small = false) {
   const step = (t) => { const k = Math.min(1, (t - t0) / 800); show(from + (to - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
+
+// ---------------------------------------------------------------------
+// Confidentialité : soldes et noms masqués tant que le code n'est pas saisi
+// (seule l'empreinte SHA-256 du code est dans la page, jamais le code)
+// ---------------------------------------------------------------------
+const CODE_HASH = "30464a63e3b1a05ba725bff6ba2f34e87b387761357e450dd1a72aabb0f4e2a1";
+let unlocked = false;
+const HIDE = "•••••";
+const sb = (v) => unlocked ? fcfa(v) : "••• ••• F";
+const nm = (s) => !s ? s : unlocked ? s : HIDE;
+const nb = (s) => !s ? s : unlocked ? s : "•• •• •• ••";
+function balTo(el, v, small = false) {
+  if (unlocked) return countTo(el, v, small);
+  el.dataset.v = 0; el.innerHTML = `<span class="masked" role="button" tabindex="0" aria-label="Solde masqué, toucher pour saisir le code">••• •••</span>` + (small ? "<small>F</small>" : " F");
+}
+function sha256(str) {
+  const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const bytes = new TextEncoder().encode(str), l = bytes.length, n = ((l + 9 + 63) >> 6) << 6, m = new Uint8Array(n);
+  m.set(bytes); m[l] = 0x80; const dv = new DataView(m.buffer); dv.setUint32(n - 4, l * 8);
+  let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]; const w = new Uint32Array(64), ro = (x, k) => (x >>> k) | (x << (32 - k));
+  for (let o = 0; o < n; o += 64) {
+    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4);
+    for (let i = 16; i < 64; i++) { const s0 = ro(w[i-15], 7) ^ ro(w[i-15], 18) ^ (w[i-15] >>> 3), s1 = ro(w[i-2], 17) ^ ro(w[i-2], 19) ^ (w[i-2] >>> 10); w[i] = (w[i-16] + s0 + w[i-7] + s1) | 0; }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) { const t1 = (h + (ro(e, 6) ^ ro(e, 11) ^ ro(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0, t2 = ((ro(a, 2) ^ ro(a, 13) ^ ro(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0; }
+    H = H.map((x, i) => (x + [a, b, c, d, e, f, g, h][i]) | 0);
+  }
+  return H.map(x => (x >>> 0).toString(16).padStart(8, "0")).join("");
+}
+let codeWaiter = null, fails = 0, blockedUntil = 0, idleTimer;
+function setUnlocked(v) {
+  unlocked = v; document.body.classList.toggle("unlocked", v);
+  const b = $("lockBtn"); b.setAttribute("aria-pressed", v); b.querySelector("span").textContent = v ? "Masquer" : "Afficher";
+  b.setAttribute("aria-label", v ? "Masquer les soldes et les noms" : "Afficher les soldes et les noms");
+  if (typeof render === "function" && window.__ready) render();
+  armIdle();
+}
+function armIdle() { clearTimeout(idleTimer); if (unlocked) idleTimer = setTimeout(() => { setUnlocked(false); toast("Soldes et noms masqués après 5 minutes sans activité."); }, 5 * 60 * 1000); }
+["pointerdown", "keydown"].forEach(ev => addEventListener(ev, () => { if (unlocked) armIdle(); }, { passive: true }));
+document.addEventListener("visibilitychange", () => { if (document.hidden && unlocked) setUnlocked(false); });
+function askCode() {
+  if (unlocked) return Promise.resolve(true);
+  $("codeView").classList.remove("hidden"); $("codeErr").textContent = ""; const inp = $("codeInput"); inp.value = "";
+  setTimeout(() => inp.focus(), 60);
+  return new Promise(res => { codeWaiter = res; });
+}
+function closeCode(ok) { $("codeView").classList.add("hidden"); if (codeWaiter) { const r = codeWaiter; codeWaiter = null; r(ok); } }
+$("codeForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const inp = $("codeInput"), card = $("codeView").querySelector(".card");
+  if (Date.now() < blockedUntil) { $("codeErr").textContent = `Trop d'essais. Réessaie dans ${Math.ceil((blockedUntil - Date.now()) / 1000)} s.`; return; }
+  if (!inp.value) { $("codeErr").textContent = "Entre ton code."; return; }
+  if (sha256(inp.value.trim()) === CODE_HASH) { fails = 0; setUnlocked(true); closeCode(true); toast("Soldes et noms affichés. Ils se masquent si tu quittes la page."); return; }
+  fails++; inp.value = ""; card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
+  if (fails >= 5) { blockedUntil = Date.now() + 30000; fails = 0; $("codeErr").textContent = "Code incorrect. Attends 30 secondes avant de réessayer."; }
+  else $("codeErr").textContent = "Code incorrect.";
+});
+$("codeInput").addEventListener("input", () => $("codeErr").textContent = "");
+$("codeCancel").addEventListener("click", () => closeCode(false));
+$("lockBtn").addEventListener("click", () => unlocked ? (setUnlocked(false), toast("Soldes et noms masqués.")) : askCode());
+document.addEventListener("click", (e) => { if (!unlocked && e.target.closest(".masked, .wallets li.locked")) { e.stopPropagation(); askCode(); } }, true);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("codeView").classList.contains("hidden")) closeCode(false); });
 let toastTimer;
 function toast(html) { const t = $("toast"); t.innerHTML = html; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 4200); }
 
@@ -825,7 +922,7 @@ const periodList = () => all.filter(inPeriod);
 function filtered() {
   const q = state.q.toLowerCase();
   return periodList().filter(tx => (state.cat === "all" || tx.category === state.cat) && (state.prov === "all" || (tx.provider || "?") === state.prov) && (!state.day || dayKey(tx) === state.day) &&
-    (!q || [tx.counterparty_name, tx.counterparty_number, tx.merchant, tx.reference, tx.amount, tx.raw_message].some(v => String(v ?? "").toLowerCase().includes(q))));
+    (!q || (unlocked ? [tx.counterparty_name, tx.counterparty_number, tx.merchant, tx.reference, tx.amount, tx.raw_message] : [tx.reference, tx.amount, tx.operation_type]).some(v => String(v ?? "").toLowerCase().includes(q))));
 }
 function press(sel, btn) { document.querySelectorAll(sel).forEach(x => x.setAttribute("aria-pressed", x === btn)); }
 document.querySelectorAll("[data-period]").forEach(b => b.addEventListener("click", () => { state.period = b.dataset.period; state.day = null; state.limit = PAGE; press("[data-period]", b); render(); }));
@@ -871,8 +968,8 @@ function computeWallets() {
   return [...w.values()].filter(x => x.balance != null).sort((a, b) => b.balance - a.balance);
 }
 const revealed = new Set();
-function revealWallet(key) { revealed.add(key); document.querySelectorAll(`.wallets li[data-key="${CSS.escape(key)}"]`).forEach(li => li.classList.remove("locked")); }
-function lockWallets() { revealed.clear(); document.querySelectorAll(".wallets li[data-key]").forEach(li => li.classList.add("locked")); }
+function revealWallet(key) { if (!unlocked) { askCode(); return; } revealed.add(key); document.querySelectorAll(`.wallets li[data-key="${CSS.escape(key)}"]`).forEach(li => li.classList.remove("locked")); }
+function lockWallets() { revealed.clear(); }
 setInterval(() => document.querySelectorAll(".wallets .w").forEach(el => el.textContent = el.dataset.pre + ago(el.dataset.when)), 30000);
 
 // ---------------------------------------------------------------------
@@ -900,7 +997,7 @@ function lineChart(el, pts, { h = 120, label = "" } = {}) {
     const idx = pts.map((p, i) => [p, i]).filter(([p]) => p.v != null);
     const path = idx.map(([p, i], k) => `${k ? "L" : "M"}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
     const area = path + `L${x(idx[idx.length - 1][1]).toFixed(1)},${padT + ih}L${x(idx[0][1]).toFixed(1)},${padT + ih}Z`;
-    const ticks = [min, (min + max) / 2, max].map(v => `<line x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${padL - 6}" y="${y(v) + 3}" text-anchor="end">${compact(v)}</text>`).join("");
+    const ticks = [min, (min + max) / 2, max].map(v => `<line x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${padL - 6}" y="${y(v) + 3}" text-anchor="end">${unlocked ? compact(v) : "•••"}</text>`).join("");
     const xl = [0, pts.length - 1].map(i => `<text x="${x(i)}" y="${h - 4}" text-anchor="${i ? "end" : "start"}">${prettyDay(pts[i].key)}</text>`).join("");
     const [lp, li] = idx[idx.length - 1];
     el.innerHTML = `<svg width="${W}" height="${h}" role="img" aria-label="${esc(label)}">${ticks}${xl}<path class="washin" d="${area}" fill="${C_IN}"/><path class="draw" pathLength="1" d="${path}" fill="none" stroke="${C_IN}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
@@ -910,7 +1007,7 @@ function lineChart(el, pts, { h = 120, label = "" } = {}) {
     const move = (e) => { const r = svg.getBoundingClientRect(), mx = e.clientX - r.left; let best = idx[0];
       for (const it of idx) if (Math.abs(x(it[1]) - mx) < Math.abs(x(best[1]) - mx)) best = it;
       const [p, i] = best; xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); hd.setAttribute("cx", x(i)); hd.setAttribute("cy", y(p.v));
-      tip(`<span>${p.when || prettyDay(p.key)}</span><b>${fcfa(p.v)}</b>`, r.left + x(i), r.top + y(p.v)); };
+      tip(`<span>${p.when || prettyDay(p.key)}</span><b>${sb(p.v)}</b>`, r.left + x(i), r.top + y(p.v)); };
     svg.addEventListener("pointermove", move); svg.addEventListener("pointerdown", move);
     svg.addEventListener("pointerleave", () => { tip(null); xh.setAttribute("x1", -9); xh.setAttribute("x2", -9); hd.setAttribute("cx", -9); });
   });
@@ -958,7 +1055,7 @@ function spark(el, pts) {
   const d = data.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
   const last = data[data.length - 1], first = data[0], diff = last.v - first.v;
   el.innerHTML = `<svg width="${W}" height="${h}" aria-hidden="true"><path d="${d}" fill="none" stroke="${C_IN}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="${x(data.length - 1)}" cy="${y(last.v)}" r="4" fill="${C_IN}" stroke="#141a2e" stroke-width="2"/></svg><span>${diff >= 0 ? "+" : "−"}${fcfa(Math.abs(Math.round(diff)))} en ${PERIOD_SHORT[state.period]}</span>`;
+    <circle cx="${x(data.length - 1)}" cy="${y(last.v)}" r="4" fill="${C_IN}" stroke="#141a2e" stroke-width="2"/></svg><span>${unlocked ? (diff >= 0 ? "+" : "−") + fcfa(Math.abs(Math.round(diff))) : "Évolution"} en ${PERIOD_SHORT[state.period]}</span>`;
 }
 
 // solde total jour par jour, à partir du dernier solde lu de chaque compte
@@ -995,10 +1092,10 @@ function render() {
   $("dupInfo").textContent = duplicates ? `${duplicates} SMS reçu(s) en double, compté(s) une seule fois.` : "";
 
   wallets = computeWallets();
-  if (wallets.length) countTo($("balTotal"), wallets.reduce((s, x) => s + x.balance, 0), true); else $("balTotal").textContent = "—";
-  $("wallets").innerHTML = wallets.map((x, i) => `<li data-key="${esc(x.key)}" data-i="${i}" class="${revealed.has(x.key) ? "" : "locked"} ${lastBal.size && lastBal.get(x.key) !== x.balance ? "flash" : ""}" style="--pc:${provOf(x.name).c}">
+  if (wallets.length) balTo($("balTotal"), wallets.reduce((s, x) => s + x.balance, 0), true); else $("balTotal").textContent = "—";
+  $("wallets").innerHTML = wallets.map((x, i) => `<li data-key="${esc(x.key)}" data-i="${i}" class="${unlocked ? "" : "locked"} ${lastBal.size && lastBal.get(x.key) !== x.balance ? "flash" : ""}" style="--pc:${provOf(x.name).c}">
       <span class="n">${badge(x.name)}${esc(x.name)}<span class="flow"><span class="gold">+${fcfa(x.in)}</span> · −${fcfa(x.out)} (${PERIOD_SHORT[state.period]})</span><span class="w" data-when="${esc(x.when)}" data-pre="${esc(x.detail ? x.detail + " · " : "")}">${esc(x.detail ? x.detail + " · " : "")}${esc(ago(x.when))}</span></span>
-      <span class="v">${fcfa(x.balance)}</span></li>`).join("") || `<li><span class="muted">Aucun solde lu. Il apparaîtra au prochain SMS financier.</span></li>`;
+      <span class="v">${sb(x.balance)}</span></li>`).join("") || `<li><span class="muted">Aucun solde lu. Il apparaîtra au prochain SMS financier.</span></li>`;
   lastBal = new Map(wallets.map(x => [x.key, x.balance]));
   document.querySelectorAll(".wallets li[data-i]").forEach(li => li.addEventListener("click", () => office.openSmall(+li.dataset.i)));
 
@@ -1012,18 +1109,18 @@ function render() {
   $("listInfo").textContent = list.length;
   $("txList").innerHTML = list.slice(0, state.limit).map((tx, i) => {
     const isIn = tx.category === "ENTREE", isOut = tx.category === "DEPENSE", isCr = tx.category === "CREDIT_COMM";
-    const who = isCr ? "Crédit d'appel" + (tx.network ? " · " + tx.network : "") : tx.counterparty_name || (tx.account ? tx.provider + " · " + tx.account : tx.operation_type) || "Opération";
-    const sub = [tx.operation_type, tx.counterparty_number, prettyDate(tx)].filter(Boolean).join(" · ");
+    const who = isCr ? "Crédit d'appel" + (tx.network ? " · " + tx.network : "") : nm(tx.counterparty_name) || (tx.account ? tx.provider + " · " + tx.account : tx.operation_type) || "Opération";
+    const sub = [tx.operation_type, nb(tx.counterparty_number), prettyDate(tx)].filter(Boolean).join(" · ");
     const ft = (tx.fees || 0) + (tx.tax || 0);
     const details = [["Fournisseur", tx.provider], ["Montant", fcfa(tx.amount)], ["Frais", fcfa(tx.fees)], ["Taxe", fcfa(tx.tax)],
-      ["Total débité", fcfa(tx.total_debited)], ["Solde après", fcfa(tx.balance_after)],
-      ["Bonus", tx.bonus_pct != null ? tx.bonus_pct + " %" : null], ["Solde de crédit", fcfa(tx.comm_balance)], ["Référence", tx.reference],
+      ["Total débité", fcfa(tx.total_debited)], ["Solde après", tx.balance_after == null ? null : sb(tx.balance_after)],
+      ["Bonus", tx.bonus_pct != null ? tx.bonus_pct + " %" : null], ["Solde de crédit", tx.comm_balance == null ? null : sb(tx.comm_balance)], ["Référence", tx.reference],
       ["Reçu le", tx.received_at ? tx.received_at.replace("T", " ") : null]].filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
     return `<li class="${freshIds.has(tx.id) ? "fresh" : ""}"><button class="row" aria-expanded="false" data-i="${i}">
         <span class="who">${badge(tx.provider)}<span class="name">${esc(who)}</span>${tx.category === "A_VERIFIER" ? '<span class="check">à vérifier</span>' : isCr ? '<span class="check cr">pas de l\'argent</span>' : ""}</span>
         <span class="amt ${isIn ? "gold" : ""}">${tx.amount == null ? "?" : (isIn || isCr ? "+" : isOut ? "−" : "") + fcfa(tx.amount)}${isCr && tx.bonus_pct ? `<small>bonus ${tx.bonus_pct} %</small>` : ""}${ft ? `<small>frais ${fcfa(ft)}</small>` : ""}</span>
         <span class="sub">${esc(sub)}</span></button>
-      <div class="raw hidden" id="raw-${i}">${esc(tx.raw_message)}<dl>${details}</dl></div></li>`;
+      <div class="raw hidden" id="raw-${i}">${unlocked ? esc(tx.raw_message) : '<span class="masked rawmask" role="button" tabindex="0">SMS masqué : touche ici et entre ton code pour le lire.</span>'}<dl>${details}</dl></div></li>`;
   }).join("") || `<li class="empty">Rien pour ces critères. Change la période ou efface la recherche.</li>`;
   $("moreBtn").classList.toggle("hidden", list.length <= state.limit);
   document.querySelectorAll(".tx .row").forEach(b => b.addEventListener("click", () => {
@@ -1040,7 +1137,7 @@ function render() {
   }
   const people = [...cp.values()].sort((a, b) => (b.recu + b.envoye) - (a.recu + a.envoye)).slice(0, 8);
   const maxP = Math.max(1, ...people.map(p => p.recu + p.envoye));
-  $("people").innerHTML = people.map(p => `<li><span class="n">${esc(p.name || p.number)}<span class="s">${esc(p.number || "")} · ${p.n} op.</span></span>
+  $("people").innerHTML = people.map(p => `<li><span class="n">${esc(nm(p.name) || nb(p.number))}<span class="s">${esc(nb(p.number) || "")} · ${p.n} op.</span></span>
       <span class="v">${p.recu ? `<span class="gold">+${fcfa(p.recu)}</span><br>` : ""}${p.envoye ? `−${fcfa(p.envoye)}` : ""}</span>
       <span class="track" style="width:${Math.max(6, (p.recu + p.envoye) / maxP * 100)}%"><span style="flex:${p.recu}"></span><span style="flex:${p.envoye}"></span></span></li>`).join("")
     || `<li class="muted">Personne d'identifié sur cette période.</li>`;
@@ -1062,12 +1159,12 @@ function render() {
   $("opsKpis").innerHTML = [["Opérations", nf.format(ops)], ["Entrées", "+" + compact(sIn) + " F"], ["Sorties", "−" + compact(sOut) + " F"]].map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join("");
   splitBar($("split"), wallets.map(w => ({ name: w.name + (w.detail ? " · " + w.detail.replace("Compte ", "") : ""), v: w.balance, c: provOf(w.name).c })));
   const comm = [...all].filter(x => !isMoney(x)).sort((a, b) => sortDate(b).localeCompare(sortDate(a)));
-  $("commInfo").innerHTML = comm.length ? `Crédit d'appel : <b>${fcfa(comm[0].comm_balance ?? comm[0].amount)}</b>, dernière recharge ${esc(prettyDate(comm[0]))}. Il n'est pas compté dans ton solde.` : "";
+  $("commInfo").innerHTML = comm.length ? `Crédit d'appel : <b>${sb(comm[0].comm_balance ?? comm[0].amount)}</b>, dernière recharge ${esc(prettyDate(comm[0]))}. Il n'est pas compté dans ton solde.` : "";
   const bal = balanceSteps();
   lineChart($("balChart"), bal, { label: "Évolution du solde total" });
   spark($("homeSpark"), bal);
   const firstB = bal.find(p => p.v != null), lastB = [...bal].reverse().find(p => p.v != null);
-  $("balDelta").innerHTML = firstB && lastB && firstB !== lastB ? `<b class="${lastB.v >= firstB.v ? "up" : "down"}">${lastB.v >= firstB.v ? "▲ +" : "▼ −"}${fcfa(Math.abs(Math.round(lastB.v - firstB.v)))}</b> sur ${PERIOD_SHORT[state.period]}` : "";
+  $("balDelta").innerHTML = firstB && lastB && firstB !== lastB ? `<b class="${lastB.v >= firstB.v ? "up" : "down"}">${lastB.v >= firstB.v ? "▲ " : "▼ "}${unlocked ? (lastB.v >= firstB.v ? "+" : "−") + fcfa(Math.abs(Math.round(lastB.v - firstB.v))) : "•••"}</b> sur ${PERIOD_SHORT[state.period]}` : "";
   series = { sums: { in: sIn, out: sOut, fees: sFees }, days, people };
   office.paint(wallets, all, series);
 }
@@ -1338,18 +1435,19 @@ const office = (() => {
       await wait(900);
     } finally { busy = false; }
     openVaultCard(); paintCasiers();
-    if (!isNarrow()) hostShow(`Ton solde total : ${fcfa(vault.total || 0)}. Touche un casier pour voir le détail.`, "right", 8000);
+    if (!isNarrow()) hostShow(unlocked ? `Ton solde total : ${fcfa(vault.total || 0)}. Touche un casier pour voir le détail.` : "Tes soldes sont masqués. Touche le cadenas « Afficher » et entre ton code.", "right", 8000);
   }
   function openSmall(i) {
     if (cur !== "coffre" || !opened) { visit("coffre").then(() => setTimeout(() => openSmall(i), 400)); return; }
     const w = wallets[i]; if (!w) return;
+    if (!unlocked) { askCode().then(ok => { if (ok) openSmall(i); }); return; }
     revealWallet(w.key); paintCasiers();
     const [x, y] = CASIERS[i] || [960, 400]; burst(x, y, 26, "bill", { v: 420, spread: 2.6, w: 30, life: 2.2 });
     const li = document.querySelector(`.wallets li[data-i="${i}"]`); if (li) { li.classList.remove("flash"); void li.offsetWidth; li.classList.add("flash"); }
   }
   function paintCasiers() {
     $("casiers").innerHTML = wallets.slice(0, 4).map((w, i) => { const p = provOf(w.name), [x, y] = CASIERS[i];
-      return `<button class="casier ${revealed.has(w.key) ? "" : "locked"}" data-i="${i}" style="left:${x}px;top:${y}px;--pc:${p.c}"><b>${esc(p.s)}</b><span class="amt">${fcfa(w.balance)}</span></button>`; }).join("");
+      return `<button class="casier ${unlocked && revealed.has(w.key) ? "" : "locked"}" data-i="${i}" style="left:${x}px;top:${y}px;--pc:${p.c}"><b>${esc(p.s)}</b><span class="amt">${sb(w.balance)}</span></button>`; }).join("");
     $("casiers").querySelectorAll(".casier").forEach(b => b.addEventListener("click", () => openSmall(+b.dataset.i)));
   }
 
@@ -1372,19 +1470,19 @@ const office = (() => {
   function paint(ws, list, s) {
     lastPaint = [ws, list, s];
     const total = ws.reduce((a, w) => a + w.balance, 0); vault.total = total;
-    if (ws.length) { countTo($("homeTotal"), total, true); countTo($("vTotal"), total); } else { $("homeTotal").textContent = "—"; $("vTotal").textContent = "—"; }
+    if (ws.length) { balTo($("homeTotal"), total, true); balTo($("vTotal"), total); } else { $("homeTotal").textContent = "—"; $("vTotal").textContent = "—"; }
     const last = list.find(isMoney), sign = (tx) => tx.category === "ENTREE" ? "+" : tx.category === "DEPENSE" ? "−" : "";
-    $("homeLast").innerHTML = last ? `Dernière opération : <b class="${last.category === "ENTREE" ? "gold" : ""}">${sign(last)}${fcfa(last.amount)}</b> ${last.counterparty_name ? "· " + esc(last.counterparty_name) : ""} <span class="muted">${esc(prettyDate(last))}</span>` : "En attente du premier SMS…";
-    $("pin-coffre").textContent = ws.length ? fcfa(Math.round(total)) : "ton coffre";
+    $("homeLast").innerHTML = last ? `Dernière opération : <b class="${last.category === "ENTREE" ? "gold" : ""}">${sign(last)}${fcfa(last.amount)}</b> ${last.counterparty_name ? "· " + esc(nm(last.counterparty_name)) : ""} <span class="muted">${esc(prettyDate(last))}</span>` : "En attente du premier SMS…";
+    $("pin-coffre").textContent = ws.length ? sb(Math.round(total)) : "ton coffre";
     $("pin-ops").textContent = `${list.length} opération${list.length > 1 ? "s" : ""}`;
     $("pin-analyse").textContent = `+${fcfa(Math.round(s.sums.in))} · ${PERIOD_SHORT[state.period]}`;
-    $("tv").innerHTML = last ? `<small>Dernière opération</small><b class="${last.category === "ENTREE" ? "gold" : ""}">${sign(last)}${fcfa(last.amount)}</b><span>${esc(last.counterparty_name || last.provider || "")}</span><em>N° ${String(list.length).padStart(4, "0")}</em>` : `<small>Agence</small><b>Bienvenue</b>`;
+    $("tv").innerHTML = last ? `<small>Dernière opération</small><b class="${last.category === "ENTREE" ? "gold" : ""}">${sign(last)}${fcfa(last.amount)}</b><span>${esc(nm(last.counterparty_name) || last.provider || "")}</span><em>N° ${String(list.length).padStart(4, "0")}</em>` : `<small>Agence</small><b>Bienvenue</b>`;
     const days = s.days || [], mx = Math.max(1, ...days.map(d => Math.max(d.in, d.out)));
     const bars = days.map((d, i) => { const x = i * (700 / Math.max(1, days.length)), w = 700 / Math.max(1, days.length) * .6;
       return `<rect x="${x}" y="${100 - d.in / mx * 96}" width="${w}" height="${d.in / mx * 96}" rx="3" fill="#ffffff"/><rect x="${x}" y="104" width="${w}" height="${d.out / mx * 70}" rx="3" fill="#f1a7b5"/>`; }).join("");
     $("bigscreen").innerHTML = `<small>Analyse · ${PERIOD_SHORT[state.period]}</small><div class="nums"><b class="gold">+${fcfa(Math.round(s.sums.in))}</b><b>−${fcfa(Math.round(s.sums.out))}</b></div>
-      <svg viewBox="0 0 700 176" preserveAspectRatio="none">${bars}</svg><span>${(s.people || []).slice(0, 3).map(p => esc(p.name || p.number)).join(" · ") || "Personne d'identifié pour l'instant"}</span>`;
-    $("mon1").innerHTML = `<small>Solde total</small><b>${ws.length ? fcfa(Math.round(total)) : "—"}</b>`;
+      <svg viewBox="0 0 700 176" preserveAspectRatio="none">${bars}</svg><span>${(s.people || []).slice(0, 3).map(p => esc(nm(p.name) || nb(p.number))).join(" · ") || "Personne d'identifié pour l'instant"}</span>`;
+    $("mon1").innerHTML = `<small>Solde total</small><b>${ws.length ? sb(Math.round(total)) : "—"}</b>`;
     $("mon2").innerHTML = last ? `<small>Dernière</small><b class="${last.category === "ENTREE" ? "gold" : ""}">${sign(last)}${fcfa(last.amount)}</b>` : `<small>Opérations</small><b>0</b>`;
     paintCasiers();
   }
@@ -1495,7 +1593,7 @@ $("logoutBtn").addEventListener("click", () => signOut(auth));
 
 onAuthStateChanged(auth, (user) => {
   if (unsubscribe) { unsubscribe(); unsubscribe = null; }
-  ["loginView", "deniedView", "dock", "periodPill", "logoutBtn", "live", "guideBtn", "avatar"].forEach(id => $(id).classList.add("hidden")); document.body.classList.remove("ready");
+  ["loginView", "deniedView", "dock", "periodPill", "logoutBtn", "live", "guideBtn", "avatar", "lockBtn"].forEach(id => $(id).classList.add("hidden")); window.__ready = false; setUnlocked(false); document.body.classList.remove("ready");
   knownIds = null;
   if (!user) { office.go("overview"); $("loginView").classList.remove("hidden"); return; }
   $("logoutBtn").classList.remove("hidden");
@@ -1507,14 +1605,14 @@ onAuthStateChanged(auth, (user) => {
     freshIds = new Set(); if (knownIds) for (const tx of all) if (!knownIds.has(tx.id)) freshIds.add(tx.id);
     knownIds = new Set(all.map(t => t.id));
     const firstLoad = $("dock").classList.contains("hidden");
-    ["dock", "periodPill", "live", "guideBtn", "avatar"].forEach(id => $(id).classList.remove("hidden")); document.body.classList.add("ready");
+    ["dock", "periodPill", "live", "guideBtn", "avatar", "lockBtn"].forEach(id => $(id).classList.remove("hidden")); window.__ready = true; document.body.classList.add("ready");
     render();
     if (firstLoad) { let seen = false; try { seen = localStorage.getItem("flux_guide_vu") === "1"; } catch (e) {} if (!seen) setTimeout(guide.tour, 1800); }
     const fresh = all.filter(t => freshIds.has(t.id));
     if (fresh.length) {
       const tx = fresh[0], isIn = tx.category === "ENTREE";
       if (!isMoney(tx)) { toast(`Crédit d'appel reçu : <b>+${fcfa(tx.amount)}</b>${tx.bonus_pct ? ` (bonus ${tx.bonus_pct} %)` : ""}`); return; }
-      toast(`Nouvelle opération : <b class="${isIn ? "gold" : ""}">${isIn ? "+" : "−"}${fcfa(tx.amount)}</b>${tx.counterparty_name ? " · " + esc(tx.counterparty_name) : ""}`);
+      toast(`Nouvelle opération : <b class="${isIn ? "gold" : ""}">${isIn ? "+" : "−"}${fcfa(tx.amount)}</b>${tx.counterparty_name ? " · " + esc(nm(tx.counterparty_name)) : ""}`);
       office.celebrate();
       if (office.isOverview()) { guide.show("coffre", `${tx.provider ? tx.provider + " : " : ""}nouveau solde à la Banque`, 3500); office.point(3000); }
     }
