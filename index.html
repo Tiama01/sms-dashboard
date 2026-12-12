@@ -88,6 +88,7 @@
   .tx .sub { grid-column: 1; font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .tx .amt { grid-row: 1 / span 2; grid-column: 2; align-self: center; text-align: right; font-weight: 800; white-space: nowrap; }
   .tx .amt small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .tx .check.cr { color: #c9cdd9; border-color: #6f7890; }
   .tx .check { font-size: 11px; color: var(--gold); border: 1px solid var(--gold); border-radius: 6px; padding: 0 5px; margin-left: 6px; font-weight: 600; }
   .tx .raw { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: rgba(0,0,0,.25); font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
   .tx .raw dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 8px 0 0; color: var(--text); }
@@ -387,6 +388,7 @@
       <div><span>Sorties</span><b id="sumOut">0 F</b><i style="background:#7b93d8"></i></div>
       <div><span>Frais et taxes</span><b id="sumFees">0 F</b></div>
     </div>
+    <p class="hint" id="commInfo"></p>
     <p class="hint" id="dupInfo"></p>
   </div>
 </section>
@@ -401,6 +403,7 @@
         <button class="chip" data-cat="all" aria-pressed="true">Tout</button>
         <button class="chip" data-cat="ENTREE" aria-pressed="false">Entrées</button>
         <button class="chip" data-cat="DEPENSE" aria-pressed="false">Sorties</button>
+        <button class="chip" data-cat="CREDIT_COMM" aria-pressed="false">Crédit d'appel</button>
         <button class="chip" data-cat="A_VERIFIER" aria-pressed="false">À vérifier</button>
       </div>
       <div class="seg" role="group" aria-label="Compte" id="provSeg"></div>
@@ -499,7 +502,7 @@ function pad(n) { return String(n).padStart(2, "0"); }
 // Date de la transaction tirée du SMS lui-même, si présente
 function txDateFrom(text, reference) {
   // Références du type PP261204.1145.79373836 : AAMMJJ.HHMM
-  const m = reference && reference.match(/^[A-Z]{2}(\d{2})(\d{2})(\d{2})\.(\d{2})(\d{2})/);
+  const m = reference && reference.match(/^[A-Z]{1,2}(\d{2})(\d{2})(\d{2})\.(\d{2})(\d{2})/);
   if (m) {
     const [, yy, mo, dd, hh, mi] = m;
     if (+mo >= 1 && +mo <= 12 && +dd >= 1 && +dd <= 31) return `20${yy}-${mo}-${dd}T${hh}:${mi}`;
@@ -538,6 +541,18 @@ function parseSms(raw, receivedAtRaw) {
   if (/orange money/i.test(t)) r.provider = "Orange Money";
 
   let m;
+  // Crédit de communication (recharge d'appel) : ce n'est pas de l'argent, il ne compte dans aucun solde
+  if (!/orange money/i.test(t) && (m = t.match(/recu un credit de ([\d.,]+)\s*F(?:CFA)?\b/i))) {
+    r.category = "CREDIT_COMM"; r.direction = "entree"; r.operation_type = "crédit de communication";
+    r.provider = "Crédit d'appel"; r.amount = toNumber(m[1]);
+    const from = t.match(/\bdu (\d{6,})/i); if (from) r.counterparty_number = from[1];
+    const bonus = t.match(/(\d+(?:[.,]\d+)?)\s*% de bonus/i); r.bonus_pct = bonus ? toNumber(bonus[1]) : null;
+    const net = t.match(/\bvers ([A-Za-z]+(?:\s?BF)?)/i); r.network = net ? net[1] : null;
+    r.comm_balance = r.balance_after; r.balance_after = null;
+    const tid = t.match(/trans\.?\s*id\s*:\s*([A-Z]{1,2}\d{6}\.\d{4}\.\d+)/i); if (tid) r.reference = tid[1];
+    r.tx_date = txDateFrom(t, r.reference);
+    return r;
+  }
   // Coris Money : montants en "F", référence "TID", date jj/mm/aaaa hh:mm:ss
   const coris = /\bTID\s*:?\s*\d/i.test(t) && /\d\s*F\b/.test(t);
   if (coris) {
@@ -676,13 +691,16 @@ $("moreBtn").addEventListener("click", () => { state.limit += PAGE; render(); })
 const PROV = {
   "Orange Money": { c: "#dc7f36", s: "OM" },
   "Coris Money": { c: "#8e7ef4", s: "CM" },
-  "Ecobank": { c: "#36a393", s: "EB" }
+  "Ecobank": { c: "#36a393", s: "EB" },
+  "Crédit d'appel": { c: "#6f7890", s: "CR" }
 };
+const isMoney = (tx) => tx.category !== "CREDIT_COMM";
 const provOf = (name) => PROV[name] || { c: "#8e94a9", s: (name || "?").slice(0, 2).toUpperCase() };
 const badge = (name) => { const p = provOf(name); return `<span class="prov" style="background:${p.c}" title="${esc(name || "Compte non identifié")}">${esc(p.s)}</span>`; };
 
 // soldes à l'instant T : dernier solde lu pour chaque compte
 function walletOf(tx) {
+  if (!isMoney(tx)) return null;
   if (tx.account) return { key: "bank|" + tx.account, name: tx.provider || "Banque", detail: "Compte " + tx.account };
   if (tx.provider) return { key: "p|" + tx.provider, name: tx.provider, detail: null };
   return null;
@@ -846,16 +864,17 @@ function render() {
   const list = filtered();
   $("listInfo").textContent = list.length;
   $("txList").innerHTML = list.slice(0, state.limit).map((tx, i) => {
-    const isIn = tx.category === "ENTREE", isOut = tx.category === "DEPENSE";
-    const who = tx.counterparty_name || (tx.account ? tx.provider + " · " + tx.account : tx.operation_type) || "Opération";
+    const isIn = tx.category === "ENTREE", isOut = tx.category === "DEPENSE", isCr = tx.category === "CREDIT_COMM";
+    const who = isCr ? "Crédit d'appel" + (tx.network ? " · " + tx.network : "") : tx.counterparty_name || (tx.account ? tx.provider + " · " + tx.account : tx.operation_type) || "Opération";
     const sub = [tx.operation_type, tx.counterparty_number, prettyDate(tx)].filter(Boolean).join(" · ");
     const ft = (tx.fees || 0) + (tx.tax || 0);
     const details = [["Fournisseur", tx.provider], ["Montant", fcfa(tx.amount)], ["Frais", fcfa(tx.fees)], ["Taxe", fcfa(tx.tax)],
-      ["Total débité", fcfa(tx.total_debited)], ["Solde après", fcfa(tx.balance_after)], ["Référence", tx.reference],
+      ["Total débité", fcfa(tx.total_debited)], ["Solde après", fcfa(tx.balance_after)],
+      ["Bonus", tx.bonus_pct != null ? tx.bonus_pct + " %" : null], ["Solde de crédit", fcfa(tx.comm_balance)], ["Référence", tx.reference],
       ["Reçu le", tx.received_at ? tx.received_at.replace("T", " ") : null]].filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
     return `<li class="${freshIds.has(tx.id) ? "fresh" : ""}"><button class="row" aria-expanded="false" data-i="${i}">
-        <span class="who">${badge(tx.provider)}<span class="name">${esc(who)}</span>${tx.category === "A_VERIFIER" ? '<span class="check">à vérifier</span>' : ""}</span>
-        <span class="amt ${isIn ? "gold" : ""}">${tx.amount == null ? "?" : (isIn ? "+" : isOut ? "−" : "") + fcfa(tx.amount)}${ft ? `<small>frais ${fcfa(ft)}</small>` : ""}</span>
+        <span class="who">${badge(tx.provider)}<span class="name">${esc(who)}</span>${tx.category === "A_VERIFIER" ? '<span class="check">à vérifier</span>' : isCr ? '<span class="check cr">pas de l\'argent</span>' : ""}</span>
+        <span class="amt ${isIn ? "gold" : ""}">${tx.amount == null ? "?" : (isIn || isCr ? "+" : isOut ? "−" : "") + fcfa(tx.amount)}${isCr && tx.bonus_pct ? `<small>bonus ${tx.bonus_pct} %</small>` : ""}${ft ? `<small>frais ${fcfa(ft)}</small>` : ""}</span>
         <span class="sub">${esc(sub)}</span></button>
       <div class="raw hidden" id="raw-${i}">${esc(tx.raw_message)}<dl>${details}</dl></div></li>`;
   }).join("") || `<li class="empty">Rien pour ces critères. Change la période ou efface la recherche.</li>`;
@@ -866,7 +885,7 @@ function render() {
 
   const cp = new Map();
   for (const tx of period) {
-    if (!tx.counterparty_name && !tx.counterparty_number) continue;
+    if (!isMoney(tx) || (!tx.counterparty_name && !tx.counterparty_number)) continue;
     const key = tx.counterparty_number || tx.counterparty_name.toUpperCase();
     const e = cp.get(key) || { name: tx.counterparty_name, number: tx.counterparty_number, n: 0, recu: 0, envoye: 0 };
     e.n++; if (tx.category === "ENTREE") e.recu += tx.amount || 0; if (tx.category === "DEPENSE") e.envoye += tx.amount || 0;
@@ -880,7 +899,7 @@ function render() {
     || `<li class="muted">Personne d'identifié sur cette période.</li>`;
 
   const acc = new Map();
-  for (const tx of period) { const k = tx.provider || "Non identifié"; const e = acc.get(k) || { in: 0, out: 0, n: 0 }; e.n++;
+  for (const tx of period) { if (!isMoney(tx)) continue; const k = tx.provider || "Non identifié"; const e = acc.get(k) || { in: 0, out: 0, n: 0 }; e.n++;
     if (tx.category === "ENTREE") e.in += tx.amount || 0; if (tx.category === "DEPENSE") e.out += tx.amount || 0; acc.set(k, e); }
   const accList = [...acc.entries()].sort((a, b) => (b[1].in + b[1].out) - (a[1].in + a[1].out));
   const maxA = Math.max(1, ...accList.map(([, e]) => Math.max(e.in, e.out)));
@@ -890,11 +909,13 @@ function render() {
     || `<li class="muted">Aucune opération sur cette période.</li>`;
   const allDays = renderChart(period);
   const days = allDays.slice(-14);
-  const net = sIn - sOut, ops = period.length;
+  const net = sIn - sOut, ops = period.filter(isMoney).length;
   $("kpis").innerHTML = [["Entrées", "+" + fcfa(Math.round(sIn)), C_IN], ["Sorties", "−" + fcfa(Math.round(sOut)), C_OUT], ["Net", (net >= 0 ? "+" : "−") + fcfa(Math.abs(Math.round(net))), null], ["Opérations", nf.format(ops), null]]
     .map(([l, v, c]) => `<div><span>${l}</span><b>${v}</b>${c ? `<i style="background:${c}"></i>` : ""}</div>`).join("");
   $("opsKpis").innerHTML = [["Opérations", nf.format(ops)], ["Entrées", "+" + compact(sIn) + " F"], ["Sorties", "−" + compact(sOut) + " F"]].map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join("");
   splitBar($("split"), wallets.map(w => ({ name: w.name + (w.detail ? " · " + w.detail.replace("Compte ", "") : ""), v: w.balance, c: provOf(w.name).c })));
+  const comm = [...all].filter(x => !isMoney(x)).sort((a, b) => sortDate(b).localeCompare(sortDate(a)));
+  $("commInfo").innerHTML = comm.length ? `Crédit d'appel : <b>${fcfa(comm[0].comm_balance ?? comm[0].amount)}</b>, dernière recharge ${esc(prettyDate(comm[0]))}. Il n'est pas compté dans ton solde.` : "";
   const bal = balanceSteps();
   lineChart($("balChart"), bal, { label: "Évolution du solde total" });
   spark($("homeSpark"), bal);
@@ -1201,7 +1222,7 @@ const office = (() => {
     lastPaint = [ws, list, s];
     const total = ws.reduce((a, w) => a + w.balance, 0); vault.total = total;
     if (ws.length) { countTo($("homeTotal"), total, true); countTo($("vTotal"), total); } else { $("homeTotal").textContent = "—"; $("vTotal").textContent = "—"; }
-    const last = list[0], sign = (tx) => tx.category === "ENTREE" ? "+" : tx.category === "DEPENSE" ? "−" : "";
+    const last = list.find(isMoney), sign = (tx) => tx.category === "ENTREE" ? "+" : tx.category === "DEPENSE" ? "−" : "";
     $("homeLast").innerHTML = last ? `Dernière opération : <b class="${last.category === "ENTREE" ? "gold" : ""}">${sign(last)}${fcfa(last.amount)}</b> ${last.counterparty_name ? "· " + esc(last.counterparty_name) : ""} <span class="muted">${esc(prettyDate(last))}</span>` : "En attente du premier SMS…";
     $("pin-coffre").textContent = ws.length ? fcfa(Math.round(total)) : "ton coffre";
     $("pin-ops").textContent = `${list.length} opération${list.length > 1 ? "s" : ""}`;
@@ -1341,6 +1362,7 @@ onAuthStateChanged(auth, (user) => {
     const fresh = all.filter(t => freshIds.has(t.id));
     if (fresh.length) {
       const tx = fresh[0], isIn = tx.category === "ENTREE";
+      if (!isMoney(tx)) { toast(`Crédit d'appel reçu : <b>+${fcfa(tx.amount)}</b>${tx.bonus_pct ? ` (bonus ${tx.bonus_pct} %)` : ""}`); return; }
       toast(`Nouvelle opération : <b class="${isIn ? "gold" : ""}">${isIn ? "+" : "−"}${fcfa(tx.amount)}</b>${tx.counterparty_name ? " · " + esc(tx.counterparty_name) : ""}`);
       office.celebrate();
       if (office.isOverview()) { guide.show("coffre", `${tx.provider ? tx.provider + " : " : ""}nouveau solde à la Banque`, 3500); office.point(3000); }
