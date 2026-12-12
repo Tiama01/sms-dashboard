@@ -640,6 +640,13 @@
   .loading.sweep .ld-actor { left: 0; transition: none; } .loading.sweep .ld-blade { opacity: 1; }
   .loading.sweep .ld-brand { opacity: .9; }
   .loading { transition: opacity .45s; }
+
+  .scene.leaving { opacity: 1 !important; visibility: visible !important; z-index: 2; transition: none !important; }
+  .scene.leaving::before { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: rgba(255,240,244,.06); backdrop-filter: blur(1px); -webkit-backdrop-filter: blur(1px); }
+  .sweeper { position: fixed; inset: 0; z-index: 8; pointer-events: none; display: none; overflow: hidden; }
+  .sweeper.on { display: block; }
+  .sweeper .ld-actor { left: 0; bottom: calc(96px + env(safe-area-inset-bottom)); transition: none; width: clamp(200px, 50vw, 300px); }
+  .sweeper .ld-blade { opacity: 1; }
 </style>
 </head>
 <body>
@@ -1429,6 +1436,8 @@ const loader = (() => {
     return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='600' height='${h}'>${s}</svg>`)}")`; }
   el.querySelector(".far").style.backgroundImage = skyline(220, "#3d1019", "rgba(255,200,210,.35)");
   el.querySelector(".near").style.backgroundImage = skyline(160, "#1f060c", "rgba(255,226,180,.6)");
+  const sw = document.createElement("div"); sw.id = "sweeper"; sw.className = "sweeper"; sw.setAttribute("aria-hidden", "true");
+  sw.innerHTML = $("ldActor").outerHTML.replace('id="ldActor"', ""); document.body.appendChild(sw);
   const t0 = performance.now(); let shown = 0;
   const iv = setInterval(() => {
     const imgs = [...document.querySelectorAll("#stage img")], p = imgs.length ? imgs.filter(i => i.complete).length / imgs.length : 0;
@@ -1652,6 +1661,19 @@ const office = (() => {
     document.body.classList.toggle("in-city", name === "place");
     const f = SC[name].focus; cam = { fx: f[0], fy: f[1], z: 1.22 };
   }
+  // changement d'onglet : le nettoyeur passe la raclette sur l'ancien lieu
+  function sweep(oldEl) {
+    return new Promise(res => {
+      const sw = $("sweeper");
+      if (!sw || reduceMotion) { res(); return; }
+      const actor = sw.querySelector(".ld-actor"); sw.classList.add("on"); oldEl.classList.add("leaving"); sfx.play("whoosh");
+      const aw = actor.offsetWidth, a = performance.now(), D = 1250;
+      const step = (t) => { const k = Math.min(1, (t - a) / D), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, X = -aw + e * (innerWidth + aw + 40);
+        actor.style.transform = `translateX(${X}px)`; oldEl.style.clipPath = oldEl.style.webkitClipPath = `inset(0 0 0 ${Math.max(0, X + aw)}px)`;
+        if (k < 1) requestAnimationFrame(step); else { oldEl.classList.remove("leaving"); oldEl.style.clipPath = oldEl.style.webkitClipPath = ""; sw.classList.remove("on"); res(); } };
+      requestAnimationFrame(step);
+    });
+  }
   const fade = (on) => new Promise(res => { $("fade").classList.toggle("on", on); setTimeout(res, reduceMotion ? 0 : 450); });
   const wait = (ms) => new Promise(r => setTimeout(r, reduceMotion ? 0 : ms));
   let titleTimer;
@@ -1666,19 +1688,18 @@ const office = (() => {
     closePanels(); closeVaultCard(); hostHide(); $("reopen").classList.add("hidden");
     try {
       if (introOn) skipIntro();
-      sfx.play("whoosh");
-      const pin = cur === "place" && PINS[name];
-      if (pin) await tween({ fx: pin[0] / W, fy: (pin[1] + 120) / H, z: 2.1 }, 1000);
-      else await tween({ z: cam.z * 1.18 }, 450);
-      await fade(true);
-      if (cur === "coffre") leaveVault();
+      const pin = cur === "place" && PINS[name], from = cur, oldEl = SC[cur].el;
+      if (pin) await tween({ fx: pin[0] / W, fy: (pin[1] + 120) / H, z: 1.7 }, 650);
+      else await tween({ z: cam.z * 1.06 }, 250);
       if (name === "coffre") {
-        show("facade"); cam = { fx: .5, fy: .42, z: 1.15 }; await fade(false); title(SC.facade);
-        await tween({ fx: .515, fy: .6, z: 1 }, 1500); await wait(250);
-        await tween({ fx: .515, fy: .67, z: 2.5 }, 950); await fade(true);
+        show("facade"); cam = { fx: .5, fy: .5, z: 1.12 }; await sweep(oldEl); if (from === "coffre") leaveVault(); title(SC.facade);
+        await tween({ fx: .515, fy: .6, z: 1 }, 1200); await wait(200);
+        await tween({ fx: .515, fy: .67, z: 2.5 }, 900); await fade(true);
+        show(name); await fade(false); title(SC[name]);
+      } else {
+        show(name); await sweep(oldEl); if (from === "coffre") leaveVault(); title(SC[name]);
       }
-      show(name); await fade(false); title(SC[name]);
-      await tween({ z: 1 }, 1300);
+      await tween({ z: 1 }, 1100);
     } finally { busy = false; document.body.classList.remove("travel"); }
     return enter(name);
   }
