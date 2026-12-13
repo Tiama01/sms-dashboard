@@ -647,6 +647,19 @@
   .sweeper.on { display: block; }
   .sweeper .ld-actor { left: 0; bottom: calc(96px + env(safe-area-inset-bottom)); transition: none; width: clamp(200px, 50vw, 300px); }
   .sweeper .ld-blade { opacity: 1; }
+
+  .addsms .card { max-width: 460px; text-align: left; }
+  .addsms h1 { text-align: center; } .addsms .card > p { text-align: center; color: var(--muted); }
+  .fld { display: block; margin: 12px 0 0; } .fld span { display: block; font-size: 13px; font-weight: 700; color: var(--bord); margin-bottom: 6px; }
+  .fld textarea, .fld input { width: 100%; border: 2px solid var(--line); background: var(--tint); border-radius: 18px; padding: 12px 14px; font: inherit; font-size: 15px; color: var(--text); outline: none; resize: vertical; }
+  .fld textarea:focus, .fld input:focus { border-color: var(--bord); background: #fff; }
+  .addprev { margin-top: 12px; border-radius: 18px; padding: 12px 14px; font-size: 13.5px; animation: rise .35s both; }
+  .addprev:empty { display: none; }
+  .addprev.ok { background: var(--tint); } .addprev.warn { background: #fff4e5; border: 1px solid #f0c98a; }
+  .addprev b { display: block; margin-bottom: 6px; color: var(--bord); }
+  .addprev dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; } .addprev dt { color: var(--muted); } .addprev dd { margin: 0; font-weight: 700; }
+  .addsms .err { text-align: center; }
+  @media (max-width: 520px) { .addsms .card { padding: 22px 18px; } }
 </style>
 </head>
 <body>
@@ -709,6 +722,7 @@
     <div class="menuwrap">
       <button id="menuBtn" class="btn round hidden" aria-haspopup="menu" aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
       <div class="menu hidden" id="menu" role="menu">
+        <button role="menuitem" id="mAdd"><span class="ico">＋</span>Ajouter un SMS à la main</button>
         <button role="menuitem" id="mRecap"><span class="ico">▶</span>Ta semaine en bref</button>
         <button role="menuitemcheckbox" id="mSound" aria-checked="false"><span class="ico">♪</span><span id="mSoundTxt">Sons : coupés</span></button>
         <button role="menuitem" id="guideBtn" class="hidden"><span class="ico">?</span>Visite guidée</button>
@@ -810,6 +824,17 @@
     <code id="uidValue"></code>
   </div>
 </section>
+<section id="addView" class="gate code addsms hidden" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+  <form class="card" id="addForm" autocomplete="off">
+    <h1 id="addTitle">Ajouter un SMS</h1>
+    <p>Colle le SMS tel que tu l'as reçu. La page le lit comme un SMS arrivé par le raccourci.</p>
+    <label class="fld"><span>Texte du SMS</span><textarea id="addText" rows="5" placeholder="Ex. : Vous avez recu 10000 FCFA du 70112233, …"></textarea></label>
+    <label class="fld"><span>Reçu le</span><input id="addWhen" type="datetime-local"></label>
+    <div class="addprev" id="addPrev" aria-live="polite"></div>
+    <p class="err" id="addErr" role="alert"></p>
+    <div class="actions"><button type="button" class="btn" id="addCancel">Annuler</button><button type="submit" class="btn main" id="addSave">Enregistrer</button></div>
+  </form>
+</section>
 <section id="codeView" class="gate code hidden" role="dialog" aria-modal="true" aria-labelledby="codeTitle">
   <form class="card" id="codeForm" autocomplete="off">
     <div class="lockicon" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
@@ -848,7 +873,7 @@ const firebaseConfig = {
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+import { getDatabase, ref, onValue, push } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 
 // PARSER START
 // Analyse d'un SMS financier. Ne devine jamais une valeur absente : null si non trouvé.
@@ -1987,6 +2012,50 @@ const recap = (() => {
   return { open };
 })();
 $("mRecap").addEventListener("click", () => recap.open());
+
+// ---------------------------------------------------------------------
+// Ajouter un SMS à la main (si le raccourci a raté un message)
+// ---------------------------------------------------------------------
+const addSms = (() => {
+  const view = $("addView"), txt = $("addText"), when = $("addWhen"), prev = $("addPrev"), err = $("addErr");
+  const local = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const stamp = (v) => v.replace(/[-:]/g, "").replace("T", "-") + "00-000";
+  function parsed() { return txt.value.trim() ? parseSms(txt.value.trim(), when.value ? stamp(when.value) : null) : null; }
+  function dup(p) { return p && all.find(x => (p.reference && x.reference === p.reference) || normalize(x.raw_message) === normalize(p.raw_message)); }
+  function preview() {
+    err.textContent = ""; const p = parsed();
+    if (!p) { prev.innerHTML = ""; return; }
+    const cat = { ENTREE: "Entrée", DEPENSE: "Sortie", CREDIT_COMM: "Crédit d'appel", A_VERIFIER: "À vérifier" }[p.category] || p.category;
+    const sign = p.category === "ENTREE" || p.category === "CREDIT_COMM" ? "+" : p.category === "DEPENSE" ? "−" : "";
+    const rows = [["Type", cat + (p.operation_type ? " · " + p.operation_type : "")], ["Compte", p.provider], ["Montant", p.amount != null ? sign + fcfa(p.amount) : null],
+      ["Avec", nm(p.counterparty_name) || nb(p.counterparty_number)], ["Date", p.tx_date ? prettyDate(p) : null], ["Frais", p.fees != null ? fcfa(p.fees) : null], ["Solde après", p.balance_after != null ? fcfa(p.balance_after) : null]]
+      .filter(([, v]) => v != null && v !== "");
+    const d = dup(p);
+    prev.className = "addprev " + (d ? "warn" : p.category === "A_VERIFIER" ? "warn" : "ok");
+    prev.innerHTML = `<b>${d ? "Ce SMS est déjà enregistré." : p.category === "A_VERIFIER" ? "Lu en partie : il sera rangé dans « à vérifier »." : "Voici ce que la page a compris :"}</b><dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(String(v))}</dd>`).join("")}</dl>`;
+  }
+  function open() { txt.value = ""; when.value = local(new Date()); prev.innerHTML = ""; err.textContent = ""; $("addSave").disabled = false; view.classList.remove("hidden"); setTimeout(() => txt.focus(), 60); }
+  const close = () => view.classList.add("hidden");
+  txt.addEventListener("input", preview); when.addEventListener("input", preview);
+  $("addCancel").addEventListener("click", close);
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !view.classList.contains("hidden")) close(); });
+  $("addForm").addEventListener("submit", async (e) => {
+    e.preventDefault(); const p = parsed();
+    if (!p) { err.textContent = "Colle d'abord le texte du SMS."; txt.focus(); return; }
+    if (dup(p)) { err.textContent = "Ce SMS est déjà enregistré, je ne l'ajoute pas une deuxième fois."; return; }
+    if (!when.value) { err.textContent = "Indique la date et l'heure de réception."; return; }
+    $("addSave").disabled = true; err.textContent = "";
+    try {
+      await push(ref(db, "sms_inbox"), { raw_message: txt.value.trim(), received_at: stamp(when.value), source: "manuel" });
+      close(); sfx.play("coin"); toast("SMS ajouté. Il apparaît dans tes opérations.");
+    } catch (x) {
+      $("addSave").disabled = false;
+      err.textContent = /permission/i.test(String(x && (x.code || x.message))) ? "Firebase refuse l'ajout : les règles de la base doivent autoriser ton compte à écrire." : "L'ajout a échoué. Vérifie ta connexion et réessaie.";
+    }
+  });
+  return { open };
+})();
+$("mAdd").addEventListener("click", () => addSms.open());
 $("homeRecap").addEventListener("click", () => recap.open());
 
 $("guideBtn").addEventListener("click", () => { office.visit("ville"); setTimeout(guide.tour, 2600); });
