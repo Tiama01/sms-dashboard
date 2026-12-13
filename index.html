@@ -783,6 +783,7 @@
         <button class="chip" data-cat="all" aria-pressed="true">Tout</button>
         <button class="chip" data-cat="ENTREE" aria-pressed="false">Entrées</button>
         <button class="chip" data-cat="DEPENSE" aria-pressed="false">Sorties</button>
+        <button class="chip" data-cat="TRANSFERT" aria-pressed="false">Entre mes comptes</button>
         <button class="chip" data-cat="CREDIT_COMM" aria-pressed="false">Crédit d'appel</button>
         <button class="chip" data-cat="A_VERIFIER" aria-pressed="false">À vérifier</button>
       </div>
@@ -1001,7 +1002,7 @@ function parseSms(raw, receivedAtRaw) {
   } else if ((m = t.match(/vous avez recu ([\d.,]+) FCFA/i))) {
     r.category = "ENTREE"; r.direction = "entree"; r.operation_type = "transfert entrant";
     r.amount = toNumber(m[1]);
-    const c = t.match(/\bdu (\d{6,})\s*,\s*([^.]+?)\s*\./i);
+    const c = t.match(/\bdu (\d{6,})\s*,\s*([^.]+?)\s*\./i) || t.match(/\bde (\d{4,})\s+([A-Z0-9][^.,]*?)\s*\./i);
     if (c) { r.counterparty_number = c[1]; r.counterparty_name = c[2].trim(); }
   } else if ((m = t.match(/vous avez envoye ([\d.,]+)\s*FCFA a (.+?)\s*\((?:client\s+)?(.+?)\)(?:\s*via la plateforme ([A-Z0-9-]+))?/i))) {
     // Orange Money vers un compte bancaire (ex. PI-SPI)
@@ -1202,6 +1203,17 @@ const PROV = {
   "Crédit d'appel": { c: "#9c8a8d", s: "CR" }
 };
 const isMoney = (tx) => tx.category !== "CREDIT_COMM";
+let ownerTokens = null;
+const nameTokens = (s) => normalize(s || "").toUpperCase().split(/[^A-Z]+/).filter(w => w.length > 1);
+function markInternal(tx) {
+  if (!ownerTokens || !tx.counterparty_name || !["DEPENSE", "ENTREE"].includes(tx.category)) return tx;
+  const c = nameTokens(tx.counterparty_name);
+  if (c.length >= 2 && c.every(w => ownerTokens.has(w))) {
+    tx.internal_from = tx.category; tx.category = "TRANSFERT";
+    tx.dest_label = tx.dest_bank && /ecobank/i.test(tx.dest_bank) ? "Ecobank Xpress" : tx.dest_bank || null;
+  }
+  return tx;
+}
 const provOf = (name) => PROV[name] || { c: "#8e94a9", s: (name || "?").slice(0, 2).toUpperCase() };
 const badge = (name) => { const p = provOf(name); return `<span class="prov" style="background:${p.c}" title="${esc(name || "Compte non identifié")}">${esc(p.s)}</span>`; };
 
@@ -1371,8 +1383,8 @@ function render() {
   const list = filtered();
   $("listInfo").textContent = list.length;
   $("txList").innerHTML = list.slice(0, state.limit).map((tx, i) => {
-    const isIn = tx.category === "ENTREE", isOut = tx.category === "DEPENSE", isCr = tx.category === "CREDIT_COMM";
-    const who = isCr ? "Crédit d'appel" + (tx.network ? " · " + tx.network : "") : nm(tx.counterparty_name) || (tx.account ? tx.provider + " · " + tx.account : tx.operation_type) || "Opération";
+    const isIn = tx.category === "ENTREE", isOut = tx.category === "DEPENSE", isCr = tx.category === "CREDIT_COMM", isTr = tx.category === "TRANSFERT";
+    const who = isTr ? (tx.internal_from === "DEPENSE" ? `${tx.provider === "Orange Money" ? "OM" : tx.provider || "Compte"} → ${tx.dest_label || "ton autre compte"}` : `${tx.dest_label || "Ton autre compte"} → ${tx.provider || "compte"}`) : isCr ? "Crédit d'appel" + (tx.network ? " · " + tx.network : "") : nm(tx.counterparty_name) || (tx.account ? tx.provider + " · " + tx.account : tx.operation_type) || "Opération";
     const sub = [tx.operation_type, nb(tx.counterparty_number), prettyDate(tx)].filter(Boolean).join(" · ");
     const ft = (tx.fees || 0) + (tx.tax || 0);
     const details = [["Fournisseur", tx.provider], ["Montant", fcfa(tx.amount)], ["Frais", fcfa(tx.fees)], ["Taxe", fcfa(tx.tax)],
@@ -1380,8 +1392,8 @@ function render() {
       ["Bonus", tx.bonus_pct != null ? tx.bonus_pct + " %" : null], ["Banque du bénéficiaire", tx.dest_bank || null], ["Réf. PI-SPI", tx.reference_pi || null], ["Solde de crédit", tx.comm_balance == null ? null : sb(tx.comm_balance)], ["Référence", tx.reference],
       ["Reçu le", tx.received_at ? tx.received_at.replace("T", " ") : null]].filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
     return `<li class="${freshIds.has(tx.id) ? "fresh" : ""}"><button class="row" aria-expanded="false" data-i="${i}">
-        <span class="who">${badge(tx.provider)}<span class="name">${esc(who)}</span>${tx.category === "A_VERIFIER" ? '<span class="check">à vérifier</span>' : isCr ? '<span class="check cr">pas de l\'argent</span>' : ""}</span>
-        <span class="amt ${isIn ? "gold" : ""}">${tx.amount == null ? "?" : (isIn || isCr ? "+" : isOut ? "−" : "") + fcfa(tx.amount)}${isCr && tx.bonus_pct ? `<small>bonus ${tx.bonus_pct} %</small>` : ""}${ft ? `<small>frais ${fcfa(ft)}</small>` : ""}</span>
+        <span class="who">${badge(tx.provider)}<span class="name">${esc(who)}</span>${tx.category === "A_VERIFIER" ? '<span class="check">à vérifier</span>' : isCr ? '<span class="check cr">pas de l\'argent</span>' : isTr ? '<span class="check cr">entre tes comptes</span>' : ""}</span>
+        <span class="amt ${isIn ? "gold" : ""}">${tx.amount == null ? "?" : (isTr ? "⇄ " : isIn || isCr ? "+" : isOut ? "−" : "") + fcfa(tx.amount)}${isCr && tx.bonus_pct ? `<small>bonus ${tx.bonus_pct} %</small>` : ""}${ft ? `<small>frais ${fcfa(ft)}</small>` : ""}</span>
         <span class="sub">${esc(sub)}</span></button>
       <div class="raw hidden" id="raw-${i}">${unlocked ? esc(tx.raw_message) : '<span class="masked rawmask" role="button" tabindex="0">SMS masqué : touche ici et entre ton code pour le lire.</span>'}<dl>${details}</dl></div></li>`;
   }).join("") || `<li class="empty">Rien pour ces critères. Change la période ou efface la recherche.</li>`;
@@ -1392,7 +1404,7 @@ function render() {
 
   const cp = new Map();
   for (const tx of period) {
-    if (!isMoney(tx) || (!tx.counterparty_name && !tx.counterparty_number)) continue;
+    if (!isMoney(tx) || tx.category === "TRANSFERT" || (!tx.counterparty_name && !tx.counterparty_number)) continue;
     const key = tx.counterparty_number || tx.counterparty_name.toUpperCase();
     const e = cp.get(key) || { name: tx.counterparty_name, number: tx.counterparty_number, n: 0, recu: 0, envoye: 0 };
     e.n++; if (tx.category === "ENTREE") e.recu += tx.amount || 0; if (tx.category === "DEPENSE") e.envoye += tx.amount || 0;
@@ -2020,12 +2032,12 @@ const addSms = (() => {
   const view = $("addView"), txt = $("addText"), when = $("addWhen"), prev = $("addPrev"), err = $("addErr");
   const local = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
   const stamp = (v) => v.replace(/[-:]/g, "").replace("T", "-") + "00-000";
-  function parsed() { return txt.value.trim() ? parseSms(txt.value.trim(), when.value ? stamp(when.value) : null) : null; }
+  function parsed() { return txt.value.trim() ? markInternal(parseSms(txt.value.trim(), when.value ? stamp(when.value) : null)) : null; }
   function dup(p) { return p && all.find(x => (p.reference && x.reference === p.reference) || normalize(x.raw_message) === normalize(p.raw_message)); }
   function preview() {
     err.textContent = ""; const p = parsed();
     if (!p) { prev.innerHTML = ""; return; }
-    const cat = { ENTREE: "Entrée", DEPENSE: "Sortie", CREDIT_COMM: "Crédit d'appel", A_VERIFIER: "À vérifier" }[p.category] || p.category;
+    const cat = { ENTREE: "Entrée", DEPENSE: "Sortie", CREDIT_COMM: "Crédit d'appel", TRANSFERT: "Entre tes comptes", A_VERIFIER: "À vérifier" }[p.category] || p.category;
     const sign = p.category === "ENTREE" || p.category === "CREDIT_COMM" ? "+" : p.category === "DEPENSE" ? "−" : "";
     const rows = [["Type", cat + (p.operation_type ? " · " + p.operation_type : "")], ["Compte", p.provider], ["Montant", p.amount != null ? sign + fcfa(p.amount) : null],
       ["Avec", nm(p.counterparty_name) || nb(p.counterparty_number)], ["Date", p.tx_date ? prettyDate(p) : null], ["Frais", p.fees != null ? fcfa(p.fees) : null], ["Solde après", p.balance_after != null ? fcfa(p.balance_after) : null]]
@@ -2077,9 +2089,10 @@ onAuthStateChanged(auth, (user) => {
   knownIds = null;
   if (!user) { office.go("overview"); $("loginView").classList.remove("hidden"); return; }
   $("logoutBtn").classList.remove("hidden"); $("menuBtn").classList.remove("hidden");
+  ownerTokens = user.displayName ? new Set(nameTokens(user.displayName)) : null;
   unsubscribe = onValue(ref(db, "sms_inbox"), (snap) => {
     const val = snap.val() || {};
-    const parsed = Object.entries(val).map(([id, e]) => ({ id, ...parseSms(e.raw_message, e.received_at) }));
+    const parsed = Object.entries(val).map(([id, e]) => markInternal({ id, ...parseSms(e.raw_message, e.received_at) }));
     const d = dedupe(parsed.sort((a, b) => sortDate(a).localeCompare(sortDate(b))));
     all = d.items.sort((a, b) => sortDate(b).localeCompare(sortDate(a))); duplicates = d.duplicates;
     freshIds = new Set(); if (knownIds) for (const tx of all) if (!knownIds.has(tx.id)) freshIds.add(tx.id);
@@ -2091,6 +2104,7 @@ onAuthStateChanged(auth, (user) => {
     const fresh = all.filter(t => freshIds.has(t.id));
     if (fresh.length) {
       const tx = fresh[0], isIn = tx.category === "ENTREE";
+      if (tx.category === "TRANSFERT") { toast(`Transfert entre tes comptes : <b>${fcfa(tx.amount)}</b>`); return; }
       if (!isMoney(tx)) { toast(`Crédit d'appel reçu : <b>+${fcfa(tx.amount)}</b>${tx.bonus_pct ? ` (bonus ${tx.bonus_pct} %)` : ""}`); return; }
       toast(`Nouvelle opération : <b class="${isIn ? "gold" : ""}">${isIn ? "+" : "−"}${fcfa(tx.amount)}</b>${tx.counterparty_name ? " · " + esc(nm(tx.counterparty_name)) : ""}`);
       office.celebrate();
