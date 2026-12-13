@@ -917,7 +917,7 @@ function parseSms(raw, receivedAtRaw) {
   if (tax) r.tax = toNumber(tax[1]);
   const bal = t.match(/solde[^0-9]*?(\d[\d.,]*)/i);
   if (bal) r.balance_after = toNumber(bal[1]);
-  const ref1 = t.match(/(?:trans\s*id|id\s*trans)\s*:\s*([A-Z]{2}\d{6}\.\d{4}\.\d+)/i);
+  const ref1 = t.match(/(?:trans\.?\s*id|id\s*trans)\.?\s*:\s*([A-Z]{2}\d{6}\.\d{4}\.\d+)/i);
   const ref2 = t.match(/REF\s*:\s*([A-Za-z0-9]+)/i);
   r.reference = ref1 ? ref1[1] : (ref2 ? ref2[1] : null);
   if (/orange money/i.test(t)) r.provider = "Orange Money";
@@ -978,6 +978,13 @@ function parseSms(raw, receivedAtRaw) {
     r.amount = toNumber(m[1]);
     const c = t.match(/\bdu (\d{6,})\s*,\s*([^.]+?)\s*\./i);
     if (c) { r.counterparty_number = c[1]; r.counterparty_name = c[2].trim(); }
+  } else if ((m = t.match(/vous avez envoye ([\d.,]+)\s*FCFA a (.+?)\s*\((?:client\s+)?(.+?)\)(?:\s*via la plateforme ([A-Z0-9-]+))?/i))) {
+    // Orange Money vers un compte bancaire (ex. PI-SPI)
+    r.category = "DEPENSE"; r.direction = "sortie";
+    r.operation_type = "transfert vers une banque" + (m[4] ? ` (${m[4]})` : "");
+    r.amount = toNumber(m[1]); r.counterparty_name = m[2].trim(); r.dest_bank = m[3].trim();
+    const pi = t.match(/id\s*trans\s*pi\s*:\s*([A-Za-z0-9]+)/i); if (pi) r.reference_pi = pi[1];
+    if (/orange money/i.test(t)) r.provider = "Orange Money";
   } else if ((m = t.match(/vous avez transfere ([\d.,]+) FCFA/i))) {
     r.category = "DEPENSE"; r.direction = "sortie"; r.operation_type = "transfert sortant";
     r.amount = toNumber(m[1]);
@@ -1345,7 +1352,7 @@ function render() {
     const ft = (tx.fees || 0) + (tx.tax || 0);
     const details = [["Fournisseur", tx.provider], ["Montant", fcfa(tx.amount)], ["Frais", fcfa(tx.fees)], ["Taxe", fcfa(tx.tax)],
       ["Total débité", fcfa(tx.total_debited)], ["Solde après", tx.balance_after == null ? null : sb(tx.balance_after)],
-      ["Bonus", tx.bonus_pct != null ? tx.bonus_pct + " %" : null], ["Solde de crédit", tx.comm_balance == null ? null : sb(tx.comm_balance)], ["Référence", tx.reference],
+      ["Bonus", tx.bonus_pct != null ? tx.bonus_pct + " %" : null], ["Banque du bénéficiaire", tx.dest_bank || null], ["Réf. PI-SPI", tx.reference_pi || null], ["Solde de crédit", tx.comm_balance == null ? null : sb(tx.comm_balance)], ["Référence", tx.reference],
       ["Reçu le", tx.received_at ? tx.received_at.replace("T", " ") : null]].filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
     return `<li class="${freshIds.has(tx.id) ? "fresh" : ""}"><button class="row" aria-expanded="false" data-i="${i}">
         <span class="who">${badge(tx.provider)}<span class="name">${esc(who)}</span>${tx.category === "A_VERIFIER" ? '<span class="check">à vérifier</span>' : isCr ? '<span class="check cr">pas de l\'argent</span>' : ""}</span>
